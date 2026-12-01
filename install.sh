@@ -62,9 +62,7 @@ chmod +x "$tmp"
 "$tmp" --install            # copies itself to ~/.local/bin/blankcloud + bcd
 rm -f "$tmp"
 
-echo
+# blankcloud --install already explains how to add ~/.local/bin to PATH when needed
 case ":$PATH:" in
-  *":$BIN:"*) ok "run it:  blankcloud   (or  bcd)" ;;
-  *) warn "$BIN is not in PATH yet — add this line to ~/.bashrc or ~/.zshrc and open a new terminal:"
-     echo "    export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+  *":$BIN:"*) echo; ok "run it:  blankcloud   (or  bcd)" ;;
 esac
