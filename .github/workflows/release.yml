@@ -48,5 +48,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* install.ps1 install.sh \
-            --title "BlankCloud $GITHUB_REF_NAME" --notes-file .github/RELEASE_NOTES.md
+          # re-pushing a tag must not fail: update the existing release's files instead
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* install.ps1 install.sh --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* install.ps1 install.sh \
+              --title "BlankCloud $GITHUB_REF_NAME" --notes-file .github/RELEASE_NOTES.md
+          fi
