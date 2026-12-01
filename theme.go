@@ -122,7 +122,7 @@ func initGlyphs() {
 	G = Glyphs{TL: "╭", TR: "╮", BL: "╰", BR: "╯", H: "─", V: "│",
 		Dia: "◆", Fill: "━", Empty: "─", Knob: "◆", VolOn: "▮", VolOff: "▯",
 		Arrow: "▸", Search: "⌕", Note: "♫", Play: "▶", Pause: "❚❚", Stop: "■", Dot: "●",
-		Star: "✦", Err: "✖", Prev: "◀◀", Next: "▶▶", Shuf: "⤮", Rep: "↻", Wave: "≈", Logo: "◢◤ BlankCloud ◢◤", Busy: "⟳",
+		Star: "✦", Err: "✖", Prev: "◀◀", Next: "▶▶", Shuf: "⇄", Rep: "↻", Wave: "≈", Logo: "◢◤ BlankCloud ◢◤", Busy: "⟳",
 		EQ: []rune("▁▂▃▄▅▆▇█"), Spin: []string{"◐", "◓", "◑", "◒"}}
 }
 

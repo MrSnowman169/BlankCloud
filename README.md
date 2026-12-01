@@ -15,23 +15,7 @@ No ads, no browser, ~15 MB of RAM.
 
 ---
 
-```
- ◢◤ BlankCloud ◢◤  ::  digital audio terminal  ::  chrome ································· ░▒▓ ● 05:42
-╭─ ◆ NOW PLAYING ◆ ─────────────────────╮╭─ ◆ PLAYLISTS ◆ ─────╮╭─ ◆ NOIZE MC [YT] ◆ ──────────────────╮
-│            .::-=++**##**+=-::.         ││⌕ noize mc        20 ││♫ 01 Вселенная бесконечна? · Noi… 04:27│
-│         .:=*#%%@@@@@@@@@%%#*=:.        ││▸ ♥ Liked         12 ││  02 Выдыхай · Noize MC           03:25│
-│        :+#%@@@@%%####%%@@@@%#+:        ││▸ Imported        208││  03 Ругань из-за стены · Noize … 04:10│
-│        ...  (the cover spins 360°)     ││                     ││  04 Вояджер-1 · Noize MC         03:39│
-│ Вселенная бесконечна?                  ││                     ││  05 Моё море · Noize MC          02:36│
-│ Noize MC YT                            ││                     ││                                       │
-│ 00:10 ━◆───────────────────────  04:26 ││                     ││                                       │
-│ ▶ PLAY    ▄ ▃ ▄ ▃ ▄ ▅ ▄ ▃ ▅ ▅ ▅ ▅      ││                     ││                                       │
-│  ◀◀   ❚❚   ▶▶   ♥                      ││                     ││                                       │
-│  ≈ WAVE   ⤮ SHUF   ↻ OFF               ││                     ││                                       │
-│ VOL ▮▮▮▮▮▮▮▯▯▯  70                     ││                     ││                                       │
-╰────────────────────────────────────────╯╰─────────────────────╯╰───────────────────────────────────────╯
- SPC play   W wave   / search   I import   C new   F ♥   A add   T theme   L lang   ? help   Q quit
-```
+<p align="center"><img src="docs/demo.gif" alt="BlankCloud playing an endless WAVE, the cover spins 360°" width="900"><br><sub>BlankCloud playing an endless WAVE, the cover spins 360°</sub></p>
 
 ## Install
 
@@ -90,6 +74,9 @@ On the first run:
 2. API keys. All are free and optional, and the wizard explains step by step where to get each one.
 3. An offer to create the `blankcloud` / `bcd` commands.
 
+
+<p align="center"><img src="docs/setup.png" alt="First run: language and optional free API keys" width="900"><br><sub>First run: language and optional free API keys</sub></p>
+
 ## Features
 
 ### 🎵 Music sources
@@ -100,6 +87,11 @@ On the first run:
   - your private playlists and Liked need a free Client ID: browser login, no secret (PKCE).
   - Spotify doesn't allow third-party apps to stream audio, so tracks are found and played from YouTube automatically.
 - Import **by link** (`I`): the app detects the service by itself.
+
+
+<p align="center"><img src="docs/search.png" alt="Search: / then type, Tab switches YouTube ↔ SoundCloud" width="900"><br><sub>Search: <code>/</code> then type, <code>Tab</code> switches YouTube ↔ SoundCloud</sub></p>
+
+<p align="center"><img src="docs/import.png" alt="Import by link: I, paste a Spotify / YouTube / YT Music / SoundCloud link" width="900"><br><sub>Import by link: <code>I</code>, paste a Spotify / YouTube / YT Music / SoundCloud link</sub></p>
 
 ### 〰 WAVE
 Endless "more like this" radio:
@@ -144,6 +136,9 @@ Endless "more like this" radio:
 - Works in Windows Terminal and in the **classic cmd.exe**. The old console gets a compatible symbol set, and the layout doesn't break.
 - Titles are cleaned of invisible characters, emoji and broken combining letters, so they never break the layout.
 
+
+<p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
+
 ### ⚡ Lightweight
 - The player itself uses about **15 MB of RAM**, mpv about 30–40 MB while playing. Far less than the official clients.
 - A single ~9 MB executable, no installers, no background services.
@@ -175,6 +170,9 @@ Endless "more like this" radio:
 | `q` | quit |
 
 Keys also work with a Cyrillic keyboard layout.
+
+
+<p align="center"><img src="docs/help.png" alt="Help screen: ?" width="900"><br><sub>Help screen: <code>?</code></sub></p>
 
 ## Command line
 
