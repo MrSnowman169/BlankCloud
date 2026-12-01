@@ -63,5 +63,15 @@ var trSettings = map[string][3]string{
 	"s.keyFixed":  {"эту клавишу занять нельзя (стрелки ↑↓, Enter, Esc, Ctrl+C)", "цю клавішу зайняти не можна (стрілки ↑↓, Enter, Esc, Ctrl+C)", "this key is reserved (↑↓, Enter, Esc, Ctrl+C)"},
 	"s.resetDone": {"клавиши сброшены по умолчанию", "клавіші скинуто до типових", "keys reset to defaults"},
 
+	// ---- v0.4: player / search
+	"s.hPlayer":  {"ПЛЕЕР И ПОИСК", "ПЛЕЄР І ПОШУК", "PLAYER & SEARCH"},
+	"s.speed":    {"Скорость вращения обложки", "Швидкість обертання обкладинки", "Cover spin speed"},
+	"s.junk":     {"Убирать мусор из поиска", "Прибирати сміття з пошуку", "Hide junk in search"},
+	"s.on":       {"да: превью, караоке, дубли", "так: превʼю, караоке, дублі", "yes: previews, karaoke, dupes"},
+	"s.off":      {"нет, показывать всё", "ні, показувати все", "no, show everything"},
+	"kindArtist": {"артист", "артист", "artist"},
+	"kindAlbum":  {"альбом", "альбом", "album"},
+	"spNeedKey":  {"для поиска по Spotify нужен Client ID: bcd --setup", "для пошуку Spotify потрібен Client ID: bcd --setup", "Spotify search needs a Client ID: bcd --setup"},
+
 	"h.rebind": {"  клавиши и цвета меняются в настройках: Z", "  клавіші й кольори змінюються в налаштуваннях: Z", "  change keys and colors in settings: Z"},
 }

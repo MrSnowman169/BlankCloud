@@ -28,7 +28,10 @@ type Config struct {
 	Theme               string            `json:"theme,omitempty"`
 	Lang                string            `json:"lang,omitempty"`
 	Custom              CustomTheme       `json:"custom_theme,omitempty"`
-	Keys                map[string]string `json:"keys,omitempty"` // action → key, only the changed ones
+	Keys                map[string]string `json:"keys,omitempty"`          // action → key, only the changed ones
+	SpinSpeed           float64           `json:"spin_speed,omitempty"`    // cover rotation ×0.1 … ×10 (0 = ×1)
+	ShowJunk            bool              `json:"show_junk,omitempty"`     // keep previews / karaoke / duplicates in search
+	SearchSrc           string            `json:"search_source,omitempty"` // ytm | yt | sc | sp
 	SetupDone           bool              `json:"setup_done"`
 }
 

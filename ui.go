@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"time"
@@ -24,6 +25,12 @@ type coverMsg struct {
 }
 type searchMsg struct {
 	q      string
+	src    string
+	tracks []Track
+	err    error
+}
+type openMsg struct {
+	title  string
 	tracks []Track
 	err    error
 }
@@ -122,7 +129,7 @@ type model struct {
 }
 
 func newModel(cfg *Config, lib *Library) *model {
-	return &model{cfg: cfg, lib: lib, vol: cfg.Volume, searchSrc: "yt", cover: defaultCover(),
+	return &model{cfg: cfg, lib: lib, vol: cfg.Volume, searchSrc: defaultSource(cfg), cover: defaultCover(),
 		last: time.Now(), resolved: map[string]resolved{}, nextIdx: -1}
 }
 
@@ -162,7 +169,20 @@ func (m *model) playFrom(p *Playlist, i int) tea.Cmd {
 	if p == nil || i < 0 || i >= len(p.Tracks) {
 		return nil
 	}
-	m.queue = append([]Track(nil), p.Tracks...)
+	// artist / album rows of search results are not playable: queue only tracks
+	m.queue = m.queue[:0]
+	sel := p.Tracks[i]
+	if sel.Kind != "" {
+		return m.openKind(sel)
+	}
+	for _, t := range p.Tracks {
+		if t.Kind == "" {
+			if trackKey(t) == trackKey(sel) {
+				i = len(m.queue)
+			}
+			m.queue = append(m.queue, t)
+		}
+	}
 	m.qName = p.Name
 	m.qIdx = i
 	m.history = nil
@@ -324,9 +344,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		now := time.Time(msg)
 		dt := now.Sub(m.last).Seconds()
 		m.last = now
-		target := 2 * math.Pi / 8 // one turn per 8s while playing
+		target := 2 * math.Pi / 8 * spinSpeed(m.cfg) // one turn per 8s at ×1
 		if !m.playing {
-			target = 2 * math.Pi / 24
+			target = 2 * math.Pi / 24 * spinSpeed(m.cfg)
 		} else if m.paused {
 			target = 0
 		}
@@ -423,17 +443,32 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if wasEnd || len(m.queue)-m.qIdx-1 <= waveLowWater {
 			return m, tea.Batch(m.prefetchNext(), m.waveRefill())
 		}
+	case openMsg:
+		defer debug.FreeOSMemory()
+		m.busy = ""
+		if msg.err != nil {
+			m.setStatus(errMsg(msg.err.Error()))
+			break
+		}
+		m.search = &Playlist{Name: msg.title, Tracks: msg.tracks}
+		m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
+		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
 	case searchMsg:
+		defer debug.FreeOSMemory() // search responses are big JSON documents; return that memory to the OS
 		m.busy = ""
 		if msg.err != nil {
 			m.setStatus(errMsg(Tf("searchErr", msg.err.Error())))
 			break
 		}
-		src := map[string]string{"yt": "YT", "sc": "SC"}[m.searchSrc]
+		src := srcLabel[msg.src]
+		if !m.cfg.ShowJunk && msg.src != "lib" && msg.src != "sp" {
+			msg.tracks = cleanResults(msg.tracks)
+		}
 		m.search = &Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks}
 		m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
 		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
 	case importMsg:
+		defer debug.FreeOSMemory()
 		m.busy = ""
 		if msg.err != nil {
 			m.setStatus(errMsg(Tf("importErr", msg.err.Error())))
@@ -576,8 +611,12 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.artMode ^= 1
 	case "btn":
 		// footer/player buttons behave like their keys; an open text prompt is closed first
-		if m.input != inNone && m.input != inConfirm && z.act != "tab" {
+		if m.input != inNone && m.input != inConfirm && z.act != "tab" && !strings.HasPrefix(z.act, "src:") {
 			m.input = inNone
+		}
+		if strings.HasPrefix(z.act, "src:") {
+			m.setSource(strings.TrimPrefix(z.act, "src:"))
+			return m, nil
 		}
 		if _, isAction := bindings[z.act]; isAction && m.input == inNone {
 			m.capture, m.setEdit = "", false
@@ -748,6 +787,9 @@ func (m *model) selTrack() *Track {
 func trackKey(t Track) string { return t.URL + "|" + t.Query + "|" + t.Title }
 
 func (m *model) addTo(p *Playlist, t Track) {
+	if t.Kind != "" {
+		return
+	}
 	for _, x := range p.Tracks {
 		if trackKey(x) == trackKey(t) {
 			m.setStatus("· " + Tf("alreadyIn", p.Name))
@@ -843,15 +885,12 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if r := []rune(m.buf); len(r) > 0 {
 			m.buf = string(r[:len(r)-1])
 		}
+		m.liveLib()
 	case tea.KeyCtrlU:
 		m.buf = ""
 	case tea.KeyTab:
 		if m.input == inSearch {
-			if m.searchSrc == "yt" {
-				m.searchSrc = "sc"
-			} else {
-				m.searchSrc = "yt"
-			}
+			m.setSource(nextSource(m.searchSrc, 1))
 		}
 	case tea.KeyEnter:
 		q := strings.TrimSpace(m.buf)
@@ -863,16 +902,31 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		switch kind {
 		case inSearch:
 			src, cfg := m.searchSrc, m.cfg
+			if src == "lib" { // already filtered live while typing
+				m.focus = 1
+				return m, nil
+			}
+			if m.cfg.SearchSrc != src { // the source you actually searched with becomes the default
+				m.cfg.SearchSrc = src
+				m.cfg.Save()
+			}
 			m.busy = Tf("searching", sanitize(q))
 			return m, func() tea.Msg {
 				var ts []Track
 				var err error
-				if src == "sc" {
+				switch src {
+				case "sc":
 					ts, err = SearchSoundCloud(cfg, q)
-				} else {
+				case "sp":
+					ts, err = SearchSpotify(cfg, q, func(s string) { prog.Send(statusMsg(s)) })
+				case "yt":
 					ts, err = SearchYouTube(cfg, q)
+				default: // ytm, with plain YouTube as a fallback
+					if ts, err = SearchYTM(q); err != nil || len(ts) == 0 {
+						ts, err = SearchYouTube(cfg, q)
+					}
 				}
-				return searchMsg{q, ts, err}
+				return searchMsg{q, src, ts, err}
 			}
 		case inImport:
 			cfg := m.cfg
@@ -889,6 +943,7 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case tea.KeyRunes, tea.KeySpace:
 		m.buf += string(k.Runes)
+		m.liveLib()
 	}
 	return m, nil
 }
@@ -1188,7 +1243,12 @@ func (m *model) viewTracks(bx, w, h int) string {
 		}
 		nameW := iw - 2 - len(num) - 3 - 7
 		name := t.Title
-		if t.Artist != "" {
+		switch {
+		case t.Kind == "artist":
+			name += " · " + T("kindArtist")
+		case t.Kind == "album" && t.Artist != "":
+			name += " · " + T("kindAlbum") + " · " + t.Artist
+		case t.Artist != "":
 			name += " · " + t.Artist
 		}
 		if name == "" {
@@ -1200,13 +1260,13 @@ func (m *model) viewTracks(bx, w, h int) string {
 		sel := i == m.trCur
 		switch {
 		case sel && m.focus == 1:
-			lines = append(lines, stSel.Render(mark+num+body)+" "+srcTag(t.Source)+stSel.Render(durS))
+			lines = append(lines, stSel.Render(mark+num+body)+" "+kindTag(t)+stSel.Render(durS))
 		case sel:
-			lines = append(lines, stSelDim.Render(mark+num+body)+" "+srcTag(t.Source)+stSelDim.Render(durS))
+			lines = append(lines, stSelDim.Render(mark+num+body)+" "+kindTag(t)+stSelDim.Render(durS))
 		case playing:
-			lines = append(lines, stPlay.Render(mark+num+body)+" "+srcTag(t.Source)+stPlay.Render(durS))
+			lines = append(lines, stPlay.Render(mark+num+body)+" "+kindTag(t)+stPlay.Render(durS))
 		default:
-			lines = append(lines, stDim.Render(mark+num)+stText.Render(body)+" "+srcTag(t.Source)+stDim.Render(durS))
+			lines = append(lines, stDim.Render(mark+num)+stText.Render(body)+" "+kindTag(t)+stDim.Render(durS))
 		}
 	}
 	return box(title, lines, w, h, m.focus == 1)
@@ -1231,8 +1291,9 @@ func (m *model) viewFooter(W int) string {
 	switch m.input {
 	case inSearch:
 		b.add(stA.Render(" " + G.Search + " " + T("fSearch") + " "))
-		chip("YT", "tab", m.searchSrc == "yt")
-		chip("SC", "tab", m.searchSrc == "sc")
+		for _, id := range searchSources {
+			chip(srcLabel[id], "src:"+id, m.searchSrc == id)
+		}
 		b.add(" " + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fSearchHint")))
 	case inImport:
 		b.add(stA.Render(" "+T("fImport")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fImportHint")))

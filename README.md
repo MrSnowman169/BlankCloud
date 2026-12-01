@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/icon.png" width="96" alt="BlankCloud icon">
+
 ```
  ░█▀▄░█░░░█▀█░█▀█░█░█░█▀▀░█░░░█▀█░█░█░█▀▄
  ░█▀▄░█░░░█▀█░█░█░█▀▄░█░░░█░░░█░█░█░█░█░█
@@ -15,7 +17,13 @@ No ads, no browser, ~15 MB of RAM.
 
 ---
 
-<p align="center"><img src="docs/demo.gif" alt="BlankCloud playing an endless WAVE, the cover spins 360°" width="900"><br><sub>BlankCloud playing an endless WAVE, the cover spins 360°</sub></p>
+<p align="center"><img src="docs/demo.gif" alt="“anxiety” by sadance on an endless WAVE. Halfway through, X turns the spinning ASCII cover into pixel art" width="900"><br><sub>“anxiety” by sadance on an endless WAVE. Halfway through, <code>X</code> turns the spinning ASCII cover into pixel art</sub></p>
+
+### ✨ Click the cover — it becomes a picture
+
+The spinning ASCII cover is only half of it: **click the cover or press `X`** and it turns into a real **pixel-art picture of the album cover**, in full color, still spinning in 3D. Click again to go back to ASCII.
+
+<p align="center"><img src="docs/pixel.png" alt="Pixel-art mode: the actual album cover of “anxiety” (sadance), drawn with half-blocks" width="900"><br><sub>Pixel-art mode: the actual album cover of “anxiety” (sadance), drawn with half-blocks</sub></p>
 
 ## Install
 
@@ -80,8 +88,16 @@ On the first run:
 ## Features
 
 ### 🎵 Music sources
-- **YouTube and YouTube Music.** Search, playback, playlist import, and import of a whole artist channel (`youtube.com/@artist`, `/channel/…`, `music.youtube.com/channel/…`).
-- **SoundCloud.** Search (press `Tab` in the search bar), import of sets and user pages. No key needed.
+- **Search in five places** (`/`, then `Tab` or a click switches the source):
+  - **YTM** — YouTube Music, the default: clean studio songs with artist, album, length and album art, plus **artists and albums** at the top of the results. Enter on an artist (`AR`) opens their songs, on an album (`AL`) its tracklist. No key needed.
+  - **YT** — regular YouTube videos (an optional free key makes it faster).
+  - **SC** — SoundCloud, no key needed.
+  - **SP** — Spotify catalog with Spotify's metadata; tracks play from YouTube. Needs a Spotify Client ID.
+  - **LIB** — **your own library**: filters all your playlists instantly while you type, offline.
+- **Junk filter** (on by default, switchable in `Z`): hides SoundCloud 30-second previews, karaoke / 8D / nightcore uploads, hour-long videos and duplicates of the same song.
+- The source you search with is remembered as the default.
+- **YouTube and YouTube Music import**: playlists and whole artist channels (`youtube.com/@artist`, `/channel/…`, `music.youtube.com/channel/…`).
+- **SoundCloud import**: sets and user pages.
 - **Spotify.** Import playlists, albums and your **Liked Songs**:
   - public playlists and albums import **without any key**;
   - your private playlists and Liked need a free Client ID: browser login, no secret (PKCE).
@@ -89,9 +105,11 @@ On the first run:
 - Import **by link** (`I`): the app detects the service by itself.
 
 
-<p align="center"><img src="docs/search.png" alt="Search: / then type, Tab switches YouTube ↔ SoundCloud" width="900"><br><sub>Search: <code>/</code> then type, <code>Tab</code> switches YouTube ↔ SoundCloud</sub></p>
+<p align="center"><img src="docs/search.png" alt="YouTube Music search: the artist on top (AR), then clean songs; all five sources in the search bar" width="900"><br><sub>YouTube Music search: the artist on top (<code>AR</code>), then clean songs; all five sources in the search bar</sub></p>
 
 <p align="center"><img src="docs/import.png" alt="Import by link: I, paste a Spotify / YouTube / YT Music / SoundCloud link" width="900"><br><sub>Import by link: <code>I</code>, paste a Spotify / YouTube / YT Music / SoundCloud link</sub></p>
+
+<p align="center"><img src="docs/library.png" alt="LIB: your own playlists, filtered live while you type" width="900"><br><sub><code>LIB</code>: your own playlists, filtered live while you type</sub></p>
 
 ### 〰 WAVE
 Endless "more like this" radio:
@@ -110,6 +128,7 @@ Endless "more like this" radio:
 - `X` or a click on the cover switches between ASCII and a "pixel" mode with double resolution.
 - Without art, an iridescent CD spins instead.
 - On pause the spinning smoothly stops.
+- Rotation speed from ×0.1 to ×10 in the settings (`Z`).
 - Correct art for every track: YouTube, SoundCloud and Spotify album covers.
 
 ### 📂 Library
@@ -138,13 +157,15 @@ Endless "more like this" radio:
   - **language**;
   - **every key can be rebound**: Enter on an action, then press the new key. If the key is taken, the two actions swap. Bindings work on the Cyrillic layout too.
 - 3 languages (`L`): русский, українська, English.
+- **Own app icon**: the BlankCloud CD icon shows in the window title, the taskbar and Alt+Tab, so the player is easy to tell apart from other consoles (classic console window; Windows Terminal keeps its own icon).
+- Settings also include the **cover spin speed** (×0.1 … ×10) and the **junk filter**; at the bottom — *Made by MrSnowman*.
 - Works in Windows Terminal and in the **classic cmd.exe**. The old console gets a compatible symbol set, and the layout doesn't break.
 - Titles are cleaned of invisible characters, emoji and broken combining letters, so they never break the layout.
 
 
 <p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
 
-<p align="center"><img src="docs/settings.png" alt="Settings (Z): a custom theme built from one accent color, key bindings" width="900"><br><sub>Settings (<code>Z</code>): a custom theme built from one accent color, key bindings</sub></p>
+<p align="center"><img src="docs/settings.png" alt="Settings (Z): custom theme from one accent color, spin speed, junk filter, every key rebindable" width="900"><br><sub>Settings (<code>Z</code>): custom theme from one accent color, spin speed, junk filter, every key rebindable</sub></p>
 
 ### ⚡ Lightweight
 - The player itself uses about **15 MB of RAM**, mpv about 30–40 MB while playing. Far less than the official clients.
@@ -164,7 +185,7 @@ Endless "more like this" radio:
 | `+` / `-` | volume |
 | `W` | wave |
 | `s` / `r` | shuffle / repeat |
-| `/` | search (`Tab`: YouTube ↔ SoundCloud) |
+| `/` | search (`Tab`: YTM → YT → SC → SP → LIB) |
 | `i` | import by link (playlist, album, channel, `liked`) |
 | `c` | new playlist |
 | `a` | add track to playlist |
@@ -208,6 +229,9 @@ Everything the settings screen changes is stored in `config.json`, so it can als
     "mode": "auto",
     "accent": "#FF8FB1"
   },
+  "spin_speed": 2,
+  "show_junk": false,
+  "search_source": "ytm",
   "keys": { "wave": "v", "next": "right", "seekFwd": "." }
 }
 ```
@@ -219,6 +243,8 @@ Settings and playlists live in `%APPDATA%\blankcloud` on Windows, `~/.config/bla
 ## FAQ
 
 **YouTube stopped playing.** Update yt-dlp: `yt-dlp -U` or `winget upgrade yt-dlp.yt-dlp`. YouTube changes often, and yt-dlp keeps up quickly.
+
+**YouTube says “Sign in to confirm you're not a bot”.** YouTube temporarily limits an IP address that made too many requests. It usually lifts by itself within hours; SoundCloud keeps working meanwhile. Keeping yt-dlp up to date helps too.
 
 **Why does Spotify play from YouTube?** Spotify doesn't let third-party apps stream audio, so only track lists are taken from Spotify.
 

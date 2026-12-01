@@ -19,6 +19,7 @@ type Track struct {
 	Cover    string `json:"c,omitempty"`
 	Source   string `json:"s,omitempty"`  // yt | sc | sp
 	SpID     string `json:"sp,omitempty"` // spotify track id whose album art is not fetched yet
+	Kind     string `json:"k,omitempty"`  // "" track · "artist" · "album" (search results that open a list)
 }
 
 func (t Track) Display() string {
@@ -77,6 +78,8 @@ func findBin(name, override string) string {
 	if override != "" {
 		return override
 	}
+	// note: on Windows this finds mpv.com before mpv.exe, and that is intended —
+	// mpv.exe started directly switches to its GUI mode and crashes without a window
 	if p, err := exec.LookPath(name); err == nil {
 		return p
 	}

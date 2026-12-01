@@ -169,12 +169,12 @@ var tr = map[string][3]string{
 		`   No secret needed. Other people's public playlists import without a key.
    Spotify doesn't allow streaming, so tracks are found and played from YouTube.`},
 	"w.scTitle": {"  (необязательно)", "  (необов'язково)", "  (optional)"},
-	"w.sc": {`   SoundCloud закрыл регистрацию новых API-приложений, поэтому поиск
-   и импорт SoundCloud работают через yt-dlp БЕЗ ключа. Есть client_id — вставь.`,
-		`   SoundCloud закрив реєстрацію нових API-застосунків, тому пошук
-   та імпорт SoundCloud працюють через yt-dlp БЕЗ ключа. Є client_id — встав.`,
-		`   SoundCloud closed new API app registration, so SoundCloud search
-   and import work via yt-dlp WITHOUT a key. Have a client_id? Paste it.`},
+	"w.sc": {`   Официальный ключ SoundCloud теперь выдают только с платной подпиской Artist Pro,
+   но он не нужен: поиск и импорт SoundCloud работают через yt-dlp БЕЗ ключа. Есть client_id — вставь.`,
+		`   Офіційний ключ SoundCloud тепер видають лише з платною підпискою Artist Pro,
+   але він не потрібен: пошук та імпорт SoundCloud працюють через yt-dlp БЕЗ ключа. Є client_id — встав.`,
+		`   SoundCloud now issues API keys only with a paid Artist Pro subscription,
+   but you don't need one: SoundCloud search and import work via yt-dlp WITHOUT a key. Have a client_id? Paste it.`},
 	"w.saveErr": {" ошибка сохранения: %v", " помилка збереження: %v", " save error: %v"},
 	"w.done":    {" ГОТОВО. Нажми Enter, чтобы войти…", " ГОТОВО. Натисни Enter, щоб увійти…", " DONE. Press Enter to start…"},
 	"w.lang":    {" Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language"},

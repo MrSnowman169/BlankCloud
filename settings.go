@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strconv"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -24,6 +25,7 @@ func (m *model) setRows() []setRow {
 	} else {
 		r = append(r, setRow{"color", "accent"})
 	}
+	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"junk", ""})
 	r = append(r, setRow{"hdr", "s.hLang"}, setRow{"lang", ""}, setRow{"hdr", "s.hKeys"})
 	for _, a := range actions {
 		r = append(r, setRow{"key", a.id})
@@ -109,6 +111,12 @@ func (m *model) setChange(d int) {
 			}
 		}
 		m.applyCustom()
+	case "speed":
+		m.cfg.SpinSpeed = stepSpeed(spinSpeed(m.cfg), d)
+		m.saveCfg()
+	case "junk":
+		m.cfg.ShowJunk = !m.cfg.ShowJunk
+		m.saveCfg()
 	case "lang":
 		lang = ((lang+d)%len(langCodes) + len(langCodes)) % len(langCodes)
 		m.cfg.Lang = langCodes[lang]
@@ -120,7 +128,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "theme", "cmode", "lang":
+	case "theme", "cmode", "lang", "speed", "junk":
 		m.setChange(1)
 	case "color":
 		m.setEdit, m.setBuf = true, m.colorValue(r.id)
@@ -238,7 +246,7 @@ func (m *model) viewSettings(bx, w, h int) string {
 	rows := m.setRows()
 	view := h - 2 - 2 // box content minus the hint lines
 	m.setOff = scroll(m.setCur, m.setOff, view)
-	lw := min(24, iw/2)
+	lw := min(28, iw/2)
 	cur := stB.Render("█")
 	var lines []string
 	for i := m.setOff; i < len(rows) && len(lines) < view; i++ {
@@ -270,6 +278,14 @@ func (m *model) viewSettings(bx, w, h int) string {
 			}
 		case "lang":
 			label, value = T("s.lang"), "‹ "+langNames[lang]+" ›"
+		case "speed":
+			label, value = T("s.speed"), "‹ ×"+strconv.FormatFloat(spinSpeed(m.cfg), 'f', -1, 64)+" ›"
+		case "junk":
+			v := T("s.on")
+			if m.cfg.ShowJunk {
+				v = T("s.off")
+			}
+			label, value = T("s.junk"), "‹ "+v+" ›"
 		case "key":
 			label = T("a." + r.id)
 			if m.capture == r.id {
@@ -303,6 +319,7 @@ func (m *model) viewSettings(bx, w, h int) string {
 	case m.setEdit:
 		hint = T("s.hintHex")
 	}
-	lines = append(lines, "", stDim.Render(" "+trunc(hint, iw-2)))
+	credit := "Made by MrSnowman"
+	lines = append(lines, stDim.Render(" "+trunc(hint, iw-2)), stDeep(strings.Repeat(" ", max(0, (iw-len(credit))/2)))+grad(credit, th.C, th.B))
 	return box("SETTINGS", lines, w, h, true)
 }

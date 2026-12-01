@@ -63,7 +63,9 @@ func main() {
 		m.player = pl
 	}
 
+	restoreIcon := setWindowIcon() // BlankCloud icon in Alt+Tab / taskbar while running
 	_, runErr := prog.Run()
+	restoreIcon()
 	pl.Close()
 	cfg.Save()
 	lib.Save()

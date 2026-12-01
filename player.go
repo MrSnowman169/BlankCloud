@@ -48,7 +48,8 @@ func NewPlayer(cfg *Config, send func(any)) (*Player, error) {
 	// Options differ between mpv versions, so add only the ones this mpv knows.
 	args = append(args, supportedOpts(mpv, "osc=no", "load-stats-overlay=no", "load-console=no",
 		"load-auto-profiles=no", "load-select=no", "load-positioning=no", "load-commands=no",
-		"load-context-menu=no", "load-osd-console=no", "input-default-bindings=no")...)
+		"load-context-menu=no", "load-osd-console=no", "input-default-bindings=no",
+		"player-operation-mode=cplayer")...) // mpv.exe started directly would switch to its GUI mode
 	// extra mpv options, e.g. BLANKCLOUD_MPV_ARGS="--audio-device=pulse/xyz"
 	args = append(args, strings.Fields(os.Getenv("BLANKCLOUD_MPV_ARGS"))...)
 	if y := findBin("yt-dlp", ""); y != "" {

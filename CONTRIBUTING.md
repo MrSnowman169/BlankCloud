@@ -45,6 +45,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `cover.go` | the spinning ASCII cover |
 | `wave.go` | WAVE radio logic |
 | `sources.go`, `spotify.go` | YouTube / SoundCloud / Spotify search and import |
+| `ytmusic.go` | YouTube Music search (songs, albums, artists) |
+| `search.go`, `uisearch.go` | search sources, junk filter, library search |
+| `icon_windows.go`, `assets/icon.png` | the app icon in the window title / Alt+Tab |
 | `player.go` | talks to mpv over JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | the `blankcloud` / `bcd` commands and one-line installers |
 
@@ -109,6 +112,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `cover.go` | крутящаяся ASCII-обложка |
 | `wave.go` | логика волны |
 | `sources.go`, `spotify.go` | поиск и импорт YouTube / SoundCloud / Spotify |
+| `ytmusic.go` | поиск YouTube Music (песни, альбомы, артисты) |
+| `search.go`, `uisearch.go` | источники поиска, фильтр мусора, поиск по библиотеке |
+| `icon_windows.go`, `assets/icon.png` | иконка программы в заголовке окна и Alt+Tab |
 | `player.go` | связь с mpv через JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | команды `blankcloud` / `bcd` и установка одной командой |
 
@@ -173,6 +179,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `cover.go` | обертова ASCII-обкладинка |
 | `wave.go` | логіка хвилі |
 | `sources.go`, `spotify.go` | пошук та імпорт YouTube / SoundCloud / Spotify |
+| `ytmusic.go` | пошук YouTube Music (пісні, альбоми, артисти) |
+| `search.go`, `uisearch.go` | джерела пошуку, фільтр сміття, пошук у бібліотеці |
+| `icon_windows.go`, `assets/icon.png` | іконка програми в заголовку вікна та Alt+Tab |
 | `player.go` | зв'язок із mpv через JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | команди `blankcloud` / `bcd` і встановлення однією командою |
 
