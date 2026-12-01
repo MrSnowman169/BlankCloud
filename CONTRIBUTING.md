@@ -48,6 +48,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ytmusic.go` | YouTube Music search (songs, albums, artists) |
 | `search.go`, `uisearch.go` | search sources, junk filter, library search |
 | `icon_windows.go`, `assets/icon.png` | the app icon in the window title / Alt+Tab |
+| `tools/winres`, `rsrc_windows_*.syso` | the .exe icon; after changing `assets/icon.png` run `go run ./tools/winres` |
 | `player.go` | talks to mpv over JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | the `blankcloud` / `bcd` commands and one-line installers |
 
@@ -115,6 +116,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ytmusic.go` | поиск YouTube Music (песни, альбомы, артисты) |
 | `search.go`, `uisearch.go` | источники поиска, фильтр мусора, поиск по библиотеке |
 | `icon_windows.go`, `assets/icon.png` | иконка программы в заголовке окна и Alt+Tab |
+| `tools/winres`, `rsrc_windows_*.syso` | иконка .exe; после изменения `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | связь с mpv через JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | команды `blankcloud` / `bcd` и установка одной командой |
 
@@ -182,6 +184,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ytmusic.go` | пошук YouTube Music (пісні, альбоми, артисти) |
 | `search.go`, `uisearch.go` | джерела пошуку, фільтр сміття, пошук у бібліотеці |
 | `icon_windows.go`, `assets/icon.png` | іконка програми в заголовку вікна та Alt+Tab |
+| `tools/winres`, `rsrc_windows_*.syso` | іконка .exe; після зміни `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | зв'язок із mpv через JSON IPC |
 | `install*.go`, `install.ps1`, `install.sh` | команди `blankcloud` / `bcd` і встановлення однією командою |
 

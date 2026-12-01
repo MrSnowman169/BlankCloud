@@ -277,8 +277,8 @@ func Import(cfg *Config, link string, status func(string)) (*Playlist, error) {
 	link = strings.TrimSpace(link)
 	low := strings.ToLower(link)
 	switch {
-	case strings.Contains(low, "spotify") || low == "liked":
-		return importSpotify(cfg, link, status)
+	case strings.Contains(low, "spotify"):
+		return importSpotify(link, status)
 	case strings.Contains(low, "youtube.com") || strings.Contains(low, "youtu.be"):
 		return importYouTube(cfg, link, status)
 	case strings.Contains(low, "soundcloud.com"):

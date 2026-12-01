@@ -1,17 +1,15 @@
 package main
 
 import (
-	"errors"
-	"net/url"
 	"regexp"
 	"strings"
 	"unicode"
 )
 
 // search sources in Tab order. YTM (YouTube Music songs/albums/artists) is the default.
-var searchSources = []string{"ytm", "yt", "sc", "sp", "lib"}
+var searchSources = []string{"ytm", "yt", "sc", "lib"}
 
-var srcLabel = map[string]string{"ytm": "YTM", "yt": "YT", "sc": "SC", "sp": "SP", "lib": "LIB"}
+var srcLabel = map[string]string{"ytm": "YTM", "yt": "YT", "sc": "SC", "lib": "LIB"}
 
 func nextSource(cur string, d int) string {
 	for i, s := range searchSources {
@@ -20,30 +18,6 @@ func nextSource(cur string, d int) string {
 		}
 	}
 	return searchSources[0]
-}
-
-// SearchSpotify: Spotify catalog search (needs the Client ID login); tracks play from YouTube
-func SearchSpotify(cfg *Config, q string, status func(string)) ([]Track, error) {
-	if cfg.SpotifyClientID == "" {
-		return nil, errors.New(T("spNeedKey"))
-	}
-	tok, err := spotifyToken(cfg, status)
-	if err != nil {
-		return nil, err
-	}
-	var r struct {
-		Tracks struct {
-			Items []spTrackObj `json:"items"`
-		} `json:"tracks"`
-	}
-	if err := spGet(tok, "https://api.spotify.com/v1/search?type=track&limit=20&q="+url.QueryEscape(q), &r); err != nil {
-		return nil, err
-	}
-	var out []Track
-	for _, it := range r.Tracks.Items {
-		out = append(out, it.Track(""))
-	}
-	return out, nil
 }
 
 // ---------- junk filter ----------

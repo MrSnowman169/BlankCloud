@@ -110,7 +110,7 @@ On the first run:
 ## Features
 
 <a name="search"></a>
-### 🔎 Search — five sources
+### 🔎 Search — four sources
 
 Press `/`, type, Enter. `Tab` or a click on the chips in the search bar switches the source:
 
@@ -119,7 +119,6 @@ Press `/`, type, Enter. `Tab` or a click on the chips in the search bar switches
 | **YTM** (default) | YouTube Music: clean studio songs with artist, album, length and album art, plus **artists** (`AR`) and **albums** (`AL`) on top. Enter on an artist opens their songs, on an album its tracklist | not needed |
 | **YT** | regular YouTube videos | optional, makes it faster |
 | **SC** | SoundCloud | not needed |
-| **SP** | Spotify catalog with Spotify's metadata; tracks play from YouTube | Spotify Client ID |
 | **LIB** | **your own library**: all your playlists, filtered instantly while you type, offline | — |
 
 - **Junk filter** (on by default, switch it in `Z`): hides SoundCloud 30-second previews, karaoke / 8D / nightcore uploads, hour-long videos and duplicates of the same song.
@@ -134,7 +133,7 @@ Press `/`, type, Enter. `Tab` or a click on the chips in the search bar switches
 
 Press `I` and paste any link — the app detects the service by itself:
 
-- **Spotify**: playlists, albums and your **Liked Songs** (type `liked`). Public playlists and albums import **without any key**; your private playlists and Liked need a free Client ID (browser login, no secret). Spotify doesn't let third-party apps stream audio, so tracks are found and played from YouTube automatically, each with its own album art.
+- **Spotify**: public playlists and albums — **no key, no account**. Spotify doesn't let third-party apps stream audio, so tracks are found and played from YouTube automatically, each with its own album art.
 - **YouTube / YouTube Music**: playlists and whole artist channels (`youtube.com/@artist`, `/channel/…`, `music.youtube.com/channel/…`).
 - **SoundCloud**: sets and user pages.
 
@@ -192,7 +191,7 @@ Like "My Wave": press `W` and similar music plays forever.
 
 - 6 themes (`T`): **chrome** (ice and chrome, default), **aqua** (iMac G3), **sunset** (peach), **mono**, **neon** and your own **custom** theme.
 - **Custom theme**: *auto* — pick one accent color and the app builds a matching palette; *manual* — set all 8 colors yourself.
-- **App icon**: the BlankCloud CD shows in the window title, the taskbar and Alt+Tab, so the player is easy to tell apart from other consoles (classic console window; Windows Terminal keeps its own icon).
+- **App icon**: the BlankCloud CD is built into the .exe and shows in Explorer, the window title, the taskbar and Alt+Tab, so the player is easy to tell apart from other consoles (classic console window; Windows Terminal keeps its own icon).
 - Works in Windows Terminal and in the **classic cmd.exe**: the old console gets a compatible symbol set and the layout never breaks. Titles are cleaned of invisible characters and emoji.
 
 <p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
@@ -237,8 +236,8 @@ At the bottom — *Made by MrSnowman*.
 | `+` / `-` | volume |
 | `W` | wave |
 | `s` / `r` | shuffle / repeat |
-| `/` | search (`Tab`: YTM → YT → SC → SP → LIB) |
-| `i` | import by link (playlist, album, channel, `liked`) |
+| `/` | search (`Tab`: YTM → YT → SC → LIB) |
+| `i` | import by link (playlist, album, channel) |
 | `c` | new playlist |
 | `a` | add track to playlist |
 | `f` | ♥ to Liked |

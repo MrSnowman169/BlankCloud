@@ -461,7 +461,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			break
 		}
 		src := srcLabel[msg.src]
-		if !m.cfg.ShowJunk && msg.src != "lib" && msg.src != "sp" {
+		if !m.cfg.ShowJunk && msg.src != "lib" {
 			msg.tracks = cleanResults(msg.tracks)
 		}
 		m.search = &Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks}
@@ -917,8 +917,6 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 				switch src {
 				case "sc":
 					ts, err = SearchSoundCloud(cfg, q)
-				case "sp":
-					ts, err = SearchSpotify(cfg, q, func(s string) { prog.Send(statusMsg(s)) })
 				case "yt":
 					ts, err = SearchYouTube(cfg, q)
 				default: // ytm, with plain YouTube as a fallback

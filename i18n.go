@@ -56,7 +56,7 @@ var tr = map[string][3]string{
 	"fSearch":      {"ПОИСК", "ПОШУК", "SEARCH"},
 	"fSearchHint":  {"   Tab источник · Enter · Esc", "   Tab джерело · Enter · Esc", "   Tab source · Enter · Esc"},
 	"fImport":      {"ИМПОРТ", "ІМПОРТ", "IMPORT"},
-	"fImportHint":  {"   ссылка Spotify / YouTube / YT Music / SoundCloud, канал или «liked»", "   посилання Spotify / YouTube / YT Music / SoundCloud, канал або «liked»", "   Spotify / YouTube / YT Music / SoundCloud link, channel or “liked”"},
+	"fImportHint":  {"   ссылка YouTube / YT Music / SoundCloud / публичный плейлист Spotify или канал", "   посилання YouTube / YT Music / SoundCloud / публічний плейлист Spotify або канал", "   YouTube / YT Music / SoundCloud link, channel or a public Spotify playlist"},
 	"fNewPl":       {"НОВЫЙ ПЛЕЙЛИСТ", "НОВИЙ ПЛЕЙЛИСТ", "NEW PLAYLIST"},
 	"yes":          {"ДА", "ТАК", "YES"},
 	"no":           {"НЕТ", "НІ", "NO"},
@@ -105,13 +105,7 @@ var tr = map[string][3]string{
 	"ytdlpReads":  {"yt-dlp читает плейлист…", "yt-dlp читає плейлист…", "yt-dlp is reading the playlist…"},
 	"loadedN":     {"загружено %d треков…", "завантажено %d треків…", "loaded %d tracks…"},
 	"spNoID":      {"не нашёл id плейлиста/альбома в ссылке Spotify", "не знайшов id плейлиста/альбому в посиланні Spotify", "no playlist/album id in the Spotify link"},
-	"spLikedKey":  {"для Liked Songs нужен Spotify Client ID (blankcloud --setup)", "для Liked Songs потрібен Spotify Client ID (blankcloud --setup)", "Liked Songs need a Spotify Client ID (blankcloud --setup)"},
 	"spEmbed":     {"читаю публичную страницу Spotify…", "читаю публічну сторінку Spotify…", "reading the public Spotify page…"},
-	"spBrowser":   {"открываю браузер для входа в Spotify… (2 мин)", "відкриваю браузер для входу в Spotify… (2 хв)", "opening the browser for Spotify login… (2 min)"},
-	"spTimeout":   {"вход в Spotify не завершён (таймаут)", "вхід у Spotify не завершено (таймаут)", "Spotify login timed out"},
-	"spDenied":    {"авторизация отклонена: %s", "авторизацію відхилено: %s", "authorization denied: %s"},
-	"spOK":        {"BlankCloud подключён к Spotify — можно закрыть вкладку", "BlankCloud під'єднано до Spotify — можна закрити вкладку", "BlankCloud is connected to Spotify — you can close this tab"},
-	"spN":         {"Spotify: %d треков…", "Spotify: %d треків…", "Spotify: %d tracks…"},
 
 	// ---- deps / install
 	"depMissing":  {" [!] не найден %s\n     установи: %s", " [!] не знайдено %s\n     встанови: %s", " [!] %s not found\n     install: %s"},
@@ -146,35 +140,16 @@ var tr = map[string][3]string{
    4. "APIs & Services" -> "Credentials" -> "+ Create credentials" -> "API key"
    5. Copy the key (starts with AIza...) and paste it below`},
 	"w.ytNo":    {"   Без ключа поиск и импорт идут через yt-dlp — тоже работает, чуть медленнее.", "   Без ключа пошук та імпорт ідуть через yt-dlp — теж працює, трохи повільніше.", "   Without a key search and import use yt-dlp — works too, a bit slower."},
-	"w.spTitle": {"  (для импорта своих плейлистов и Liked)", "  (для імпорту своїх плейлистів і Liked)", "  (to import your own playlists and Liked)"},
-	"w.sp": {`   1. Открой https://developer.spotify.com/dashboard и войди
-   2. "Create app": имя и описание любые
-      Redirect URI вставь РОВНО:  %s
-      В "Which API/SDKs" отметь "Web API" -> Save
-   3. Открой приложение -> "Settings" -> скопируй "Client ID"`,
-		`   1. Відкрий https://developer.spotify.com/dashboard і увійди
-   2. "Create app": назва та опис будь-які
-      Redirect URI встав ТОЧНО:  %s
-      У "Which API/SDKs" познач "Web API" -> Save
-   3. Відкрий застосунок -> "Settings" -> скопіюй "Client ID"`,
-		`   1. Open https://developer.spotify.com/dashboard and sign in
-   2. "Create app": any name and description
-      Redirect URI must be EXACTLY:  %s
-      In "Which API/SDKs" tick "Web API" -> Save
-   3. Open the app -> "Settings" -> copy "Client ID"`},
-	"w.spNo": {`   Секрет НЕ нужен. Чужие публичные плейлисты импортируются и без ключа.
-   Spotify не даёт стримить музыку, поэтому треки сами находятся на YouTube.`,
-		`   Секрет НЕ потрібен. Чужі публічні плейлисти імпортуються і без ключа.
-   Spotify не дає стримити музику, тому треки самі знаходяться на YouTube.`,
-		`   No secret needed. Other people's public playlists import without a key.
-   Spotify doesn't allow streaming, so tracks are found and played from YouTube.`},
 	"w.scTitle": {"  (необязательно)", "  (необов'язково)", "  (optional)"},
 	"w.sc": {`   Официальный ключ SoundCloud теперь выдают только с платной подпиской Artist Pro,
-   но он не нужен: поиск и импорт SoundCloud работают через yt-dlp БЕЗ ключа. Есть client_id — вставь.`,
+   но он не нужен: поиск и импорт SoundCloud работают через yt-dlp БЕЗ ключа.
+   Есть client_id — вставь.`,
 		`   Офіційний ключ SoundCloud тепер видають лише з платною підпискою Artist Pro,
-   але він не потрібен: пошук та імпорт SoundCloud працюють через yt-dlp БЕЗ ключа. Є client_id — встав.`,
+   але він не потрібен: пошук та імпорт SoundCloud працюють через yt-dlp БЕЗ ключа.
+   Є client_id — встав.`,
 		`   SoundCloud now issues API keys only with a paid Artist Pro subscription,
-   but you don't need one: SoundCloud search and import work via yt-dlp WITHOUT a key. Have a client_id? Paste it.`},
+   but you don't need one: SoundCloud search and import work via yt-dlp WITHOUT a key.
+   Have a client_id? Paste it.`},
 	"w.saveErr": {" ошибка сохранения: %v", " помилка збереження: %v", " save error: %v"},
 	"w.done":    {" ГОТОВО. Нажми Enter, чтобы войти…", " ГОТОВО. Натисни Enter, щоб увійти…", " DONE. Press Enter to start…"},
 	"w.lang":    {" Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language"},

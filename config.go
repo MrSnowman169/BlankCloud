@@ -19,20 +19,18 @@ const (
 var AppVersion = "dev"
 
 type Config struct {
-	SpotifyClientID     string            `json:"spotify_client_id"`
-	SpotifyRefreshToken string            `json:"spotify_refresh_token,omitempty"`
-	YouTubeAPIKey       string            `json:"youtube_api_key"`
-	SoundCloudClientID  string            `json:"soundcloud_client_id"`
-	MpvPath             string            `json:"mpv_path,omitempty"`
-	Volume              int               `json:"volume"`
-	Theme               string            `json:"theme,omitempty"`
-	Lang                string            `json:"lang,omitempty"`
-	Custom              CustomTheme       `json:"custom_theme,omitempty"`
-	Keys                map[string]string `json:"keys,omitempty"`          // action → key, only the changed ones
-	SpinSpeed           float64           `json:"spin_speed,omitempty"`    // cover rotation ×0.1 … ×10 (0 = ×1)
-	ShowJunk            bool              `json:"show_junk,omitempty"`     // keep previews / karaoke / duplicates in search
-	SearchSrc           string            `json:"search_source,omitempty"` // ytm | yt | sc | sp
-	SetupDone           bool              `json:"setup_done"`
+	YouTubeAPIKey      string            `json:"youtube_api_key"`
+	SoundCloudClientID string            `json:"soundcloud_client_id"`
+	MpvPath            string            `json:"mpv_path,omitempty"`
+	Volume             int               `json:"volume"`
+	Theme              string            `json:"theme,omitempty"`
+	Lang               string            `json:"lang,omitempty"`
+	Custom             CustomTheme       `json:"custom_theme,omitempty"`
+	Keys               map[string]string `json:"keys,omitempty"`          // action → key, only the changed ones
+	SpinSpeed          float64           `json:"spin_speed,omitempty"`    // cover rotation ×0.1 … ×10 (0 = ×1)
+	ShowJunk           bool              `json:"show_junk,omitempty"`     // keep previews / karaoke / duplicates in search
+	SearchSrc          string            `json:"search_source,omitempty"` // ytm | yt | sc | sp
+	SetupDone          bool              `json:"setup_done"`
 }
 
 func dataDir() string {
@@ -150,7 +148,7 @@ func runSetup(c *Config) {
 	fmt.Println(cGray() + T("w.again") + cRst)
 
 	fmt.Println()
-	fmt.Println(cB() + " [1/3] YOUTUBE DATA API KEY" + cRst + cGray() + T("w.ytTitle") + cRst)
+	fmt.Println(cB() + " [1/2] YOUTUBE DATA API KEY" + cRst + cGray() + T("w.ytTitle") + cRst)
 	fmt.Println(T("w.yt"))
 	fmt.Println(cGray() + T("w.ytNo") + cRst)
 	if v := ask(r, "YouTube API key"); v != "" {
@@ -158,15 +156,7 @@ func runSetup(c *Config) {
 	}
 
 	fmt.Println()
-	fmt.Println(cB() + " [2/3] SPOTIFY CLIENT ID" + cRst + cGray() + T("w.spTitle") + cRst)
-	fmt.Println(Tf("w.sp", cA()+spotifyRedirect+cRst))
-	fmt.Println(cGray() + T("w.spNo") + cRst)
-	if v := ask(r, "Spotify Client ID"); v != "" {
-		c.SpotifyClientID = v
-	}
-
-	fmt.Println()
-	fmt.Println(cB() + " [3/3] SOUNDCLOUD CLIENT ID" + cRst + cGray() + T("w.scTitle") + cRst)
+	fmt.Println(cB() + " [2/2] SOUNDCLOUD CLIENT ID" + cRst + cGray() + T("w.scTitle") + cRst)
 	fmt.Println(T("w.sc"))
 	if v := ask(r, "SoundCloud client_id"); v != "" {
 		c.SoundCloudClientID = v

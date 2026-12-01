@@ -71,7 +71,6 @@ var trSettings = map[string][3]string{
 	"s.off":      {"нет, показывать всё", "ні, показувати все", "no, show everything"},
 	"kindArtist": {"артист", "артист", "artist"},
 	"kindAlbum":  {"альбом", "альбом", "album"},
-	"spNeedKey":  {"для поиска по Spotify нужен Client ID: bcd --setup", "для пошуку Spotify потрібен Client ID: bcd --setup", "Spotify search needs a Client ID: bcd --setup"},
 
 	"h.rebind": {"  клавиши и цвета меняются в настройках: Z", "  клавіші й кольори змінюються в налаштуваннях: Z", "  change keys and colors in settings: Z"},
 }
