@@ -1,0 +1,52 @@
+name: build & release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: vet (all platforms)
+        run: |
+          for os in windows linux darwin; do GOOS=$os go vet ./...; done
+
+      - name: build
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$GITHUB_REF_TYPE" == "tag" ]] || VERSION="dev-${GITHUB_SHA::7}"
+          mkdir -p dist
+          for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os=${target%/*}; arch=${target#*/}
+            out="dist/blankcloud-$os-$arch"; [[ $os == windows ]] && out="$out.exe"
+            GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.AppVersion=$VERSION" -o "$out" .
+          done
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blankcloud-binaries
+          path: dist/
+
+      - name: publish GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* install.ps1 install.sh \
+            --title "BlankCloud $GITHUB_REF_NAME" --notes-file .github/RELEASE_NOTES.md

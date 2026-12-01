@@ -1,0 +1,15 @@
+# build output
+*.exe
+*.exe~
+*.old
+*.new
+/blankcloud
+/dist/
+
+# local profiles / secrets — never commit
+config.json
+library.json
+.env
+
+# tests written locally
+zz_*_test.go

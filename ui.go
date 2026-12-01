@@ -1,0 +1,1303 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"strconv"
+	"strings"
+	"time"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/mattn/go-runewidth"
+)
+
+// ---------------- messages ----------------
+
+type tickMsg time.Time
+type statusMsg string
+type coverMsg struct {
+	key, url string
+	c        *Cover
+	fixed    bool // url is newly found artwork → store it in the library
+}
+type searchMsg struct {
+	q      string
+	tracks []Track
+	err    error
+}
+type importMsg struct {
+	p   *Playlist
+	err error
+}
+type resolved struct {
+	url string
+	at  time.Time
+}
+type resolvedMsg struct{ key, url string }
+
+// clickable screen region, rebuilt on every frame
+type zone struct {
+	x0, y0, x1, y1 int // x1/y1 exclusive
+	id             string
+	v              int
+	act            string
+}
+
+// ---------------- model ----------------
+
+type inputKind int
+
+const (
+	inNone inputKind = iota
+	inSearch
+	inImport
+	inNewPl
+	inConfirm
+	inAddTo
+)
+
+type model struct {
+	cfg    *Config
+	wv     waveState
+	lib    *Library
+	player *Player
+	w, h   int
+
+	focus        int // 0 playlists, 1 tracks
+	plCur, plOff int
+	trCur, trOff int
+	search       *Playlist
+	searchSrc    string
+
+	queue     []Track
+	qIdx      int
+	qName     string
+	history   []int
+	shuffle   bool
+	repeat    int // 0 off, 1 all, 2 one
+	playing   bool
+	paused    bool
+	buffering bool
+	loading   bool // between loadfile and file-loaded: ignore stale events of the old track
+	pos, dur  float64
+	vol       int
+	errRun    int
+
+	nextIdx      int
+	resolved     map[string]resolved
+	usedPrefetch bool
+
+	cover    *Cover
+	coverKey string
+	angle    float64
+	spin     float64
+	artMode  int
+	last     time.Time
+	eq       [12]float64
+
+	input    inputKind
+	buf      string
+	pickCur  int
+	confirm  func()
+	status   string
+	statusAt time.Time
+	busy     string
+	help     bool
+
+	// layout + mouse
+	zones      []zone
+	leftW, plW int
+	lastClick  time.Time
+	lastID     string
+	lastV      int
+}
+
+func newModel(cfg *Config, lib *Library) *model {
+	return &model{cfg: cfg, lib: lib, vol: cfg.Volume, searchSrc: "yt", cover: defaultCover(),
+		last: time.Now(), resolved: map[string]resolved{}, nextIdx: -1}
+}
+
+func tick() tea.Cmd {
+	return tea.Tick(66*time.Millisecond, func(t time.Time) tea.Msg { return tickMsg(t) })
+}
+
+func (m *model) Init() tea.Cmd { return tea.Batch(tick(), tea.SetWindowTitle(AppName)) }
+
+func (m *model) lists() []*Playlist {
+	if m.search != nil {
+		return append([]*Playlist{m.search}, m.lib.Playlists...)
+	}
+	return m.lib.Playlists
+}
+
+func (m *model) curList() *Playlist {
+	ls := m.lists()
+	if m.plCur >= len(ls) {
+		m.plCur = len(ls) - 1
+	}
+	if m.plCur < 0 {
+		return nil
+	}
+	return ls[m.plCur]
+}
+
+func (m *model) isSearch(p *Playlist) bool { return p != nil && p == m.search }
+
+func (m *model) setStatus(s string) { m.status, m.statusAt = sanitize(s), time.Now() }
+func okMsg(s string) string         { return G.Star + " " + s }
+func errMsg(s string) string        { return G.Err + " " + s }
+
+// ---------------- playback ----------------
+
+func (m *model) playFrom(p *Playlist, i int) tea.Cmd {
+	if p == nil || i < 0 || i >= len(p.Tracks) {
+		return nil
+	}
+	m.queue = append([]Track(nil), p.Tracks...)
+	m.qName = p.Name
+	m.qIdx = i
+	m.history = nil
+	m.errRun = 0
+	m.wv.on = false // picking a track from a list ends the wave
+	return m.start()
+}
+
+func (m *model) start() tea.Cmd {
+	if m.player == nil {
+		m.setStatus(errMsg(T("mpvMissing")))
+		return nil
+	}
+	t := m.queue[m.qIdx]
+	u := t.PlayURL()
+	m.usedPrefetch = false
+	if r, ok := m.resolved[trackKey(t)]; ok && time.Since(r.at) < 2*time.Hour {
+		u, m.usedPrefetch = r.url, true
+	}
+	m.player.Load(u)
+	m.playing, m.paused, m.buffering, m.loading = true, false, true, true
+	m.pos, m.dur = 0, float64(t.Duration)
+	return tea.Batch(m.loadCover(t), m.prefetchNext(), m.waveRefill())
+}
+
+// pick the upcoming track now and resolve its stream URL in the background,
+// so "next" / auto-advance starts instantly instead of waiting for yt-dlp.
+func (m *model) prefetchNext() tea.Cmd {
+	m.nextIdx = -1
+	if len(m.queue) < 2 || m.repeat == 2 {
+		return nil
+	}
+	switch {
+	case m.shuffle:
+		for m.nextIdx = m.qIdx; m.nextIdx == m.qIdx; {
+			m.nextIdx = rand.Intn(len(m.queue))
+		}
+	case m.qIdx+1 < len(m.queue):
+		m.nextIdx = m.qIdx + 1
+	default:
+		m.nextIdx = 0
+	}
+	t := m.queue[m.nextIdx]
+	key := trackKey(t)
+	if r, ok := m.resolved[key]; ok && time.Since(r.at) < 2*time.Hour {
+		return nil
+	}
+	return func() tea.Msg {
+		u, err := resolveStream(t)
+		if err != nil {
+			return nil
+		}
+		return resolvedMsg{key, u}
+	}
+}
+
+func (m *model) loadCover(t Track) tea.Cmd {
+	key := trackKey(t)
+	if key == m.coverKey {
+		return nil
+	}
+	m.coverKey = key
+	needFix := t.SpID != "" || (t.Source == "sc" && t.Cover == "")
+	if t.Cover == "" && !needFix {
+		m.cover = defaultCover()
+		return nil
+	}
+	return func() tea.Msg {
+		u, fixed := t.Cover, false
+		if needFix {
+			if nu := oembedCover(t); nu != "" {
+				u, fixed = nu, true
+			}
+		}
+		if u == "" {
+			return coverMsg{key: key, c: defaultCover()}
+		}
+		c, err := fetchCover(u)
+		if err != nil {
+			return coverMsg{key: key, c: defaultCover()}
+		}
+		return coverMsg{key, u, c, fixed}
+	}
+}
+
+// remember found artwork everywhere the track appears, so it is fetched once
+func (m *model) fixCover(key, u string) {
+	fix := func(ts []Track) {
+		for i := range ts {
+			if trackKey(ts[i]) == key {
+				ts[i].Cover, ts[i].SpID = u, ""
+			}
+		}
+	}
+	fix(m.queue)
+	for _, p := range m.lists() {
+		fix(p.Tracks)
+	}
+	m.lib.Save()
+}
+
+func (m *model) next(auto bool) tea.Cmd {
+	if len(m.queue) == 0 {
+		return nil
+	}
+	if auto && m.repeat == 2 {
+		return m.start()
+	}
+	m.history = append(m.history, m.qIdx)
+	if m.shuffle && len(m.queue) > 1 {
+		n := m.nextIdx
+		for n < 0 || n >= len(m.queue) || n == m.qIdx {
+			n = rand.Intn(len(m.queue))
+		}
+		m.qIdx = n
+	} else if m.qIdx+1 < len(m.queue) {
+		m.qIdx++
+	} else if m.repeat == 1 || !auto {
+		m.qIdx = 0
+	} else {
+		m.playing = false
+		m.setStatus(G.Stop + " " + T("queueEnd"))
+		return nil
+	}
+	return m.start()
+}
+
+func (m *model) prev() tea.Cmd {
+	if len(m.queue) == 0 || m.player == nil {
+		return nil
+	}
+	if m.pos > 4 {
+		m.player.SeekAbs(0)
+		return nil
+	}
+	if n := len(m.history); n > 0 {
+		m.qIdx = m.history[n-1]
+		m.history = m.history[:n-1]
+	} else if m.qIdx > 0 {
+		m.qIdx--
+	}
+	return m.start()
+}
+
+func (m *model) nowPlaying() *Track {
+	if !m.playing || m.qIdx >= len(m.queue) {
+		return nil
+	}
+	return &m.queue[m.qIdx]
+}
+
+// ---------------- update ----------------
+
+func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.w, m.h = msg.Width, msg.Height
+	case tickMsg:
+		now := time.Time(msg)
+		dt := now.Sub(m.last).Seconds()
+		m.last = now
+		target := 2 * math.Pi / 8 // one turn per 8s while playing
+		if !m.playing {
+			target = 2 * math.Pi / 24
+		} else if m.paused {
+			target = 0
+		}
+		m.spin += (target - m.spin) * math.Min(1, dt*2.5)
+		m.angle = math.Mod(m.angle+m.spin*dt, 2*math.Pi)
+		active := m.playing && !m.paused && !m.buffering
+		for i := range m.eq {
+			goal := 0.0
+			if active {
+				goal = 0.25 + 0.75*math.Abs(math.Sin(float64(now.UnixMilli())/(180+float64(i)*37)+float64(i)*1.7))*rand.Float64()
+			}
+			m.eq[i] += (goal - m.eq[i]) * 0.45
+		}
+		return m, tick()
+	case statusMsg:
+		m.busy = sanitize(string(msg))
+	case coverMsg:
+		if msg.key == m.coverKey {
+			m.cover = msg.c
+		}
+		if msg.fixed {
+			m.fixCover(msg.key, msg.url)
+		}
+	case resolvedMsg:
+		if len(m.resolved) > 64 {
+			m.resolved = map[string]resolved{}
+		}
+		m.resolved[msg.key] = resolved{msg.url, time.Now()}
+	case evProp:
+		if m.loading && (msg.Name == "time-pos" || msg.Name == "duration") {
+			break // still the previous track's values
+		}
+		switch msg.Name {
+		case "time-pos":
+			if v, ok := msg.Data.(float64); ok {
+				m.pos = v
+				m.buffering = false
+			}
+		case "duration":
+			if v, ok := msg.Data.(float64); ok && v > 0 {
+				m.dur = v
+			}
+		case "pause":
+			if v, ok := msg.Data.(bool); ok {
+				m.paused = v
+			}
+		case "volume":
+			if v, ok := msg.Data.(float64); ok {
+				m.vol = int(v + 0.5)
+			}
+		case "paused-for-cache":
+			if v, ok := msg.Data.(bool); ok {
+				m.buffering = v
+			}
+		}
+	case evStart:
+		m.errRun = 0
+		m.loading = false
+	case evEnd:
+		switch msg.Reason {
+		case "eof":
+			if m.loading {
+				break // old track ending after we already switched
+			}
+			m.waveFinished(m.queue[m.qIdx])
+			return m, m.next(true)
+		case "error":
+			if m.usedPrefetch && m.playing { // pre-resolved link expired → resolve again
+				t := m.queue[m.qIdx]
+				delete(m.resolved, trackKey(t))
+				m.usedPrefetch = false
+				m.player.Load(t.PlayURL())
+				break
+			}
+			m.errRun++
+			m.setStatus(errMsg(Tf("playFail", m.queue[m.qIdx].Display())))
+			if m.errRun < 4 {
+				return m, m.next(true)
+			}
+			m.playing = false
+		}
+	case waveMsg:
+		m.wv.loading = false
+		if !m.wv.on {
+			break
+		}
+		if msg.err != nil {
+			m.setStatus(errMsg(Tf("waveFail", msg.err.Error())))
+			break
+		}
+		wasEnd := m.nextIdx < 0
+		m.waveAdd(msg.tracks)
+		m.setStatus(okMsg(Tf("waveOn", len(m.queue)-m.qIdx-1)))
+		if wasEnd || len(m.queue)-m.qIdx-1 <= waveLowWater {
+			return m, tea.Batch(m.prefetchNext(), m.waveRefill())
+		}
+	case searchMsg:
+		m.busy = ""
+		if msg.err != nil {
+			m.setStatus(errMsg(Tf("searchErr", msg.err.Error())))
+			break
+		}
+		src := map[string]string{"yt": "YT", "sc": "SC"}[m.searchSrc]
+		m.search = &Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks}
+		m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
+		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
+	case importMsg:
+		m.busy = ""
+		if msg.err != nil {
+			m.setStatus(errMsg(Tf("importErr", msg.err.Error())))
+			break
+		}
+		m.lib.Playlists = append(m.lib.Playlists, msg.p)
+		m.lib.Save()
+		m.plCur = len(m.lists()) - 1
+		m.trCur, m.trOff = 0, 0
+		m.setStatus(okMsg(Tf("imported", msg.p.Name, len(msg.p.Tracks))))
+	case tea.MouseMsg:
+		return m.mouse(msg)
+	case tea.KeyMsg:
+		return m.key(msg)
+	}
+	return m, nil
+}
+
+// ---------------- mouse ----------------
+
+func keyFor(act string) tea.KeyMsg {
+	switch act {
+	case " ":
+		return tea.KeyMsg{Type: tea.KeySpace, Runes: []rune{' '}}
+	case "tab":
+		return tea.KeyMsg{Type: tea.KeyTab}
+	case "esc":
+		return tea.KeyMsg{Type: tea.KeyEsc}
+	case "enter":
+		return tea.KeyMsg{Type: tea.KeyEnter}
+	}
+	return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(act)}
+}
+
+func (m *model) hit(x, y int) (zone, bool) {
+	for i := len(m.zones) - 1; i >= 0; i-- {
+		z := m.zones[i]
+		if x >= z.x0 && x < z.x1 && y >= z.y0 && y < z.y1 {
+			return z, true
+		}
+	}
+	return zone{}, false
+}
+
+func (m *model) addZone(x, y, w, h int, id string, v int, act string) {
+	m.zones = append(m.zones, zone{x, y, x + w, y + h, id, v, act})
+}
+
+func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
+	if e.Action != tea.MouseActionPress {
+		return m, nil
+	}
+	if m.help {
+		m.help = false
+		return m, nil
+	}
+	switch e.Button {
+	case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
+		d := 1
+		if e.Button == tea.MouseButtonWheelUp {
+			d = -1
+		}
+		switch {
+		case e.X < m.leftW: // wheel over the player = volume
+			m.setVol(m.vol - d*5)
+		case m.input == inAddTo:
+			m.pickCur = max(0, min(len(m.lib.Playlists)-1, m.pickCur+d))
+		case e.X < m.leftW+m.plW:
+			m.focus = 0
+			m.move(d)
+		default:
+			m.focus = 1
+			m.move(d * 3)
+		}
+		return m, nil
+	case tea.MouseButtonLeft, tea.MouseButtonRight:
+	default:
+		return m, nil
+	}
+	z, ok := m.hit(e.X, e.Y)
+	if !ok {
+		if m.input == inAddTo {
+			m.input = inNone
+		}
+		return m, nil
+	}
+	right := e.Button == tea.MouseButtonRight
+	dbl := !right && z.id == m.lastID && z.v == m.lastV && time.Since(m.lastClick) < 450*time.Millisecond
+	m.lastID, m.lastV, m.lastClick = z.id, z.v, time.Now()
+	if dbl {
+		m.lastID = "" // a third click starts a new double-click
+	}
+
+	switch z.id {
+	case "pl":
+		if m.input == inAddTo {
+			m.input = inNone
+		}
+		if m.plCur != z.v {
+			m.trCur, m.trOff = 0, 0
+		}
+		m.plCur, m.focus = z.v, 0
+		if dbl {
+			m.focus = 1
+		}
+	case "tr":
+		m.focus, m.trCur = 1, z.v
+		switch {
+		case right:
+			m.input, m.pickCur = inAddTo, 0
+		case dbl:
+			return m, m.playFrom(m.curList(), z.v)
+		}
+	case "pick":
+		if t := m.selTrack(); t != nil {
+			m.addTo(m.lib.Playlists[z.v], *t)
+		}
+		m.input = inNone
+	case "seek":
+		if m.player != nil && m.dur > 0 {
+			frac := float64(e.X-z.x0) / float64(max(1, z.x1-z.x0-1))
+			m.player.SeekAbs(math.Max(0, math.Min(1, frac)) * m.dur)
+		}
+	case "vol":
+		frac := float64(e.X-z.x0+1) / float64(z.x1-z.x0)
+		m.setVol(int(frac*26+0.5) * 5)
+	case "cover":
+		m.artMode ^= 1
+	case "btn":
+		// footer/player buttons behave like their keys; an open text prompt is closed first
+		if m.input != inNone && m.input != inConfirm && z.act != "tab" {
+			m.input = inNone
+		}
+		return m.key(keyFor(z.act))
+	}
+	return m, nil
+}
+
+// ---------------- keyboard ----------------
+
+func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	s := k.String()
+	if m.input != inNone {
+		return m.keyInput(k)
+	}
+	if m.help {
+		m.help = false
+		return m, nil
+	}
+	pl := m.curList()
+	switch s {
+	case "ctrl+c", "q", "й":
+		return m, tea.Quit
+	case "?", ",":
+		m.help = true
+	case "tab", "shift+tab":
+		m.focus ^= 1
+	case "up", "k", "л":
+		m.move(-1)
+	case "down", "j", "о":
+		m.move(1)
+	case "pgup":
+		m.move(-10)
+	case "pgdown":
+		m.move(10)
+	case "home", "g":
+		m.move(-1 << 20)
+	case "end", "G":
+		m.move(1 << 20)
+	case "enter":
+		if m.focus == 0 {
+			m.focus, m.trCur, m.trOff = 1, 0, 0
+		} else if pl != nil {
+			return m, m.playFrom(pl, m.trCur)
+		}
+	case " ":
+		if m.player != nil && m.playing {
+			m.player.TogglePause()
+		} else if pl != nil && len(pl.Tracks) > 0 {
+			return m, m.playFrom(pl, m.trCur)
+		}
+	case "n", "т":
+		m.waveSkipped()
+		return m, m.next(false)
+	case "p", "з":
+		return m, m.prev()
+	case "right":
+		if m.player != nil {
+			m.player.Seek(5)
+		}
+	case "left":
+		if m.player != nil {
+			m.player.Seek(-5)
+		}
+	case "+", "=":
+		m.setVol(m.vol + 5)
+	case "-", "_":
+		m.setVol(m.vol - 5)
+	case "s", "ы", "і":
+		m.shuffle = !m.shuffle
+	case "r", "к":
+		m.repeat = (m.repeat + 1) % 3
+	case "x", "ч":
+		m.artMode ^= 1
+	case "t", "е":
+		applyTheme(nextTheme())
+		m.cfg.Theme = th.Name
+		m.cfg.Save()
+		m.setStatus(okMsg(Tf("theme", th.Name)))
+	case "/", "ctrl+f", ".":
+		m.input, m.buf = inSearch, ""
+	case "i", "ш":
+		m.input, m.buf = inImport, ""
+	case "c", "с":
+		m.input, m.buf = inNewPl, ""
+	case "f", "а":
+		// in the wave ♥ means "the playing track" and steers the wave towards it
+		if np := m.nowPlaying(); np != nil && (m.wv.on || m.selTrack() == nil) {
+			m.addTo(m.lib.Playlists[0], *np)
+			m.waveLiked(*np)
+		} else if t := m.selTrack(); t != nil {
+			m.addTo(m.lib.Playlists[0], *t)
+		}
+	case "w", "ц":
+		return m, m.toggleWave()
+	case "l", "д":
+		lang = (lang + 1) % len(langCodes)
+		m.cfg.Lang = langCodes[lang]
+		m.cfg.Save()
+		m.setStatus(okMsg(T("langSet")))
+	case "a", "ф":
+		if m.selTrack() != nil {
+			m.input, m.pickCur = inAddTo, 0
+		}
+	case "d", "в", "delete":
+		m.askDelete()
+	}
+	return m, nil
+}
+
+func (m *model) setVol(v int) {
+	m.vol = max(0, min(130, v))
+	if m.player != nil {
+		m.player.SetVolume(m.vol)
+	}
+	m.cfg.Volume = m.vol
+}
+
+func (m *model) selTrack() *Track {
+	pl := m.curList()
+	if pl == nil || m.focus != 1 || m.trCur >= len(pl.Tracks) {
+		return nil
+	}
+	return &pl.Tracks[m.trCur]
+}
+
+func trackKey(t Track) string { return t.URL + "|" + t.Query + "|" + t.Title }
+
+func (m *model) addTo(p *Playlist, t Track) {
+	for _, x := range p.Tracks {
+		if trackKey(x) == trackKey(t) {
+			m.setStatus("· " + Tf("alreadyIn", p.Name))
+			return
+		}
+	}
+	p.Tracks = append(p.Tracks, t)
+	m.lib.Save()
+	m.setStatus(okMsg(Tf("addedTo", p.Name)))
+}
+
+func (m *model) askDelete() {
+	pl := m.curList()
+	if pl == nil || m.isSearch(pl) {
+		return
+	}
+	if m.focus == 1 {
+		if m.trCur >= len(pl.Tracks) {
+			return
+		}
+		i := m.trCur
+		name := pl.Tracks[i].Display()
+		m.input, m.buf = inConfirm, Tf("delTrack", sanitize(name))
+		m.confirm = func() {
+			pl.Tracks = append(pl.Tracks[:i], pl.Tracks[i+1:]...)
+			m.lib.Save()
+			m.move(0)
+		}
+		return
+	}
+	idx := m.plCur
+	if m.search != nil {
+		idx--
+	}
+	if idx == 0 {
+		m.setStatus("· " + T("cantDelLiked"))
+		return
+	}
+	m.input, m.buf = inConfirm, Tf("delPl", sanitize(pl.Name))
+	m.confirm = func() {
+		m.lib.Playlists = append(m.lib.Playlists[:idx], m.lib.Playlists[idx+1:]...)
+		m.lib.Save()
+		m.plCur--
+	}
+}
+
+func (m *model) move(d int) {
+	if m.focus == 0 {
+		n := len(m.lists())
+		old := m.plCur
+		m.plCur = max(0, min(n-1, m.plCur+d))
+		if m.plCur != old {
+			m.trCur, m.trOff = 0, 0
+		}
+		return
+	}
+	pl := m.curList()
+	if pl == nil {
+		return
+	}
+	m.trCur = max(0, min(len(pl.Tracks)-1, m.trCur+d))
+}
+
+func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
+	s := k.String()
+	switch m.input {
+	case inConfirm:
+		if s == "y" || s == "н" || s == "enter" {
+			m.confirm()
+		}
+		m.input = inNone
+		return m, nil
+	case inAddTo:
+		switch s {
+		case "up", "k":
+			m.pickCur = max(0, m.pickCur-1)
+		case "down", "j":
+			m.pickCur = min(len(m.lib.Playlists)-1, m.pickCur+1)
+		case "enter":
+			if t := m.selTrack(); t != nil {
+				m.addTo(m.lib.Playlists[m.pickCur], *t)
+			}
+			m.input = inNone
+		case "esc", "q":
+			m.input = inNone
+		}
+		return m, nil
+	}
+	switch k.Type {
+	case tea.KeyEsc:
+		m.input = inNone
+	case tea.KeyBackspace:
+		if r := []rune(m.buf); len(r) > 0 {
+			m.buf = string(r[:len(r)-1])
+		}
+	case tea.KeyCtrlU:
+		m.buf = ""
+	case tea.KeyTab:
+		if m.input == inSearch {
+			if m.searchSrc == "yt" {
+				m.searchSrc = "sc"
+			} else {
+				m.searchSrc = "yt"
+			}
+		}
+	case tea.KeyEnter:
+		q := strings.TrimSpace(m.buf)
+		kind := m.input
+		m.input = inNone
+		if q == "" {
+			return m, nil
+		}
+		switch kind {
+		case inSearch:
+			src, cfg := m.searchSrc, m.cfg
+			m.busy = Tf("searching", sanitize(q))
+			return m, func() tea.Msg {
+				var ts []Track
+				var err error
+				if src == "sc" {
+					ts, err = SearchSoundCloud(cfg, q)
+				} else {
+					ts, err = SearchYouTube(cfg, q)
+				}
+				return searchMsg{q, ts, err}
+			}
+		case inImport:
+			cfg := m.cfg
+			m.busy = T("importing")
+			return m, func() tea.Msg {
+				p, err := Import(cfg, q, func(s string) { prog.Send(statusMsg(s)) })
+				return importMsg{p, err}
+			}
+		case inNewPl:
+			m.lib.Playlists = append(m.lib.Playlists, &Playlist{Name: q})
+			m.lib.Save()
+			m.plCur, m.focus = len(m.lists())-1, 0
+			m.setStatus(okMsg(Tf("created", q)))
+		}
+	case tea.KeyRunes, tea.KeySpace:
+		m.buf += string(k.Runes)
+	}
+	return m, nil
+}
+
+// ---------------- view ----------------
+
+func (m *model) View() string {
+	m.zones = m.zones[:0]
+	// the classic console wraps a line that touches the last column → keep one spare
+	W := m.w
+	if legacyConsole {
+		W--
+	}
+	if W < 60 || m.h < 16 {
+		return stB.Render(AppName) + stDim.Render(T("tooSmall"))
+	}
+	bodyH := m.h - 3
+	m.leftW = min(56, max(34, W*2/5))
+	rightW := W - m.leftW
+
+	left := m.viewNow(m.leftW, bodyH)
+	var right string
+	if m.help {
+		m.plW = rightW
+		right = box("HELP", helpLines(), rightW, bodyH, true)
+	} else {
+		m.plW = min(32, max(20, rightW/3))
+		right = lipgloss.JoinHorizontal(lipgloss.Top,
+			m.viewPlaylists(m.leftW, m.plW, bodyH), m.viewTracks(m.leftW+m.plW, rightW-m.plW, bodyH))
+	}
+	body := lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	out := m.viewHeader(W) + "\n" + body + "\n" + m.viewFooter(W)
+
+	// hard guarantee: never wider or taller than the window, so nothing scrolls away
+	lines := strings.Split(out, "\n")
+	if len(lines) > m.h {
+		lines = lines[:m.h]
+	}
+	for i, l := range lines {
+		if lipgloss.Width(l) > W {
+			lines[i] = trunc2(l, W)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
+func grad(s string, a, b [3]float64) string {
+	rs := []rune(s)
+	var sb strings.Builder
+	for i, r := range rs {
+		t := 0.0
+		if len(rs) > 1 {
+			t = float64(i) / float64(len(rs)-1)
+		}
+		fmt.Fprintf(&sb, "\x1b[1;38;2;%d;%d;%dm%c", int(a[0]+(b[0]-a[0])*t), int(a[1]+(b[1]-a[1])*t), int(a[2]+(b[2]-a[2])*t), r)
+	}
+	return sb.String() + "\x1b[0m"
+}
+
+func (m *model) viewHeader(W int) string {
+	l := grad(" "+G.Logo, th.A, th.B) + stDim.Render("  ::  digital audio terminal  ::  "+th.Name)
+	dot := stPlay.Render(G.Dot)
+	if !m.playing {
+		dot = stDim.Render(G.Dot)
+	}
+	r := dot + stText.Render(" "+time.Now().Format("15:04")+" ")
+	fill := W - lipgloss.Width(l) - lipgloss.Width(r) - 6
+	if fill < 2 {
+		return l
+	}
+	return l + " " + stDeep(strings.Repeat("·", fill)) + " " + grad("░▒▓", th.C, th.B) + " " + r
+}
+
+// lineB builds a line while tracking its visible width (for click zones)
+type lineB struct {
+	sb strings.Builder
+	x  int
+}
+
+func (b *lineB) add(s string) int {
+	x := b.x
+	b.sb.WriteString(s)
+	b.x += lipgloss.Width(s)
+	return x
+}
+
+func (m *model) viewNow(w, h int) string {
+	const bx, by = 0, 2 // box content origin on screen: x = bx+1, row i → y = by+i
+	iw := w - 2
+	ch := max(4, min((iw-2)/2, h-12))
+	cw := ch * 2
+	art := m.cover.Render(m.angle, cw, ch, m.artMode)
+	padL := max(0, (iw-cw)/2)
+	lines := []string{""}
+	for _, ln := range strings.Split(art, "\n") {
+		lines = append(lines, strings.Repeat(" ", padL)+ln)
+	}
+	m.addZone(bx+1+padL, by+1, cw, ch, "cover", 0, "")
+
+	t := m.nowPlaying()
+	title, artist, src := T("silence"), T("hintSearch"), ""
+	if t != nil {
+		title, artist, src = t.Title, t.Artist, srcTag(t.Source)
+	}
+	lines = append(lines, "",
+		" "+stBold.Inherit(stA).Render(trunc(title, iw-2)),
+		" "+stB.Render(trunc(artist, iw-6))+" "+src)
+
+	// progress (click to seek)
+	tpos := fmtDur(m.pos)
+	pw := max(5, iw-6-runewidth.StringWidth(tpos)-runewidth.StringWidth(fmtDur(m.dur)))
+	frac := 0.0
+	if m.dur > 0 {
+		frac = math.Min(1, m.pos/m.dur)
+	}
+	fill := int(frac * float64(pw))
+	var pb lineB
+	pb.add(" " + stText.Render(tpos) + " ")
+	bx0 := pb.add(grad(strings.Repeat(G.Fill, fill), th.C, th.A) + stB.Render(G.Knob) + stDeep(strings.Repeat(G.Empty, max(0, pw-fill))))
+	pb.add(" " + stDim.Render(fmtDur(m.dur)))
+	m.addZone(bx+1+bx0, by+len(lines), pw+1, 1, "seek", 0, "")
+	lines = append(lines, pb.sb.String())
+
+	// state + eq
+	state := stPlay.Render(G.Play + " PLAY")
+	switch {
+	case !m.playing:
+		state = stDim.Render(G.Stop + " STOP")
+	case m.buffering:
+		state = stA.Render(spinner() + " LOAD")
+	case m.paused:
+		state = stB.Render(G.Pause + " PAUSE")
+	}
+	lines = append(lines, " "+pad(state, 10)+m.viewEQ())
+
+	// transport buttons (clickable)
+	var cb *lineB
+	var y int
+	btn := func(label, act string, on bool) {
+		st := stBtn
+		if on {
+			st = stBtnOn
+		}
+		s := st.Render(" " + label + " ")
+		x := cb.add(s)
+		m.addZone(bx+1+x, y, lipgloss.Width(s), 1, "btn", 0, act)
+		cb.add(" ")
+	}
+	pp := G.Play
+	if m.playing && !m.paused {
+		pp = G.Pause
+	}
+	liked := false
+	if np := m.nowPlaying(); np != nil {
+		for _, t := range m.lib.Playlists[0].Tracks {
+			if trackKey(t) == trackKey(*np) {
+				liked = true
+				break
+			}
+		}
+	}
+	cb, y = &lineB{}, by+len(lines)
+	cb.add(" ")
+	btn(G.Prev, "p", false)
+	btn(pp, " ", m.playing && !m.paused)
+	btn(G.Next, "n", false)
+	btn("♥", "f", liked)
+	lines = append(lines, cb.sb.String())
+
+	cb, y = &lineB{}, by+len(lines)
+	cb.add(" ")
+	btn(G.Wave+" WAVE", "w", m.wv.on)
+	btn(G.Shuf+" SHUF", "s", m.shuffle)
+	btn([]string{G.Rep + " OFF", G.Rep + " ALL", G.Rep + " ONE"}[m.repeat], "r", m.repeat > 0)
+	lines = append(lines, cb.sb.String())
+
+	// volume (click / wheel)
+	var vbld lineB
+	vbld.add(" " + stDim.Render("VOL "))
+	vb := (m.vol*10 + 65) / 130
+	vx := vbld.add(grad(strings.Repeat(G.VolOn, vb), th.C, th.A) + stDeep(strings.Repeat(G.VolOff, 10-vb)))
+	vbld.add(stText.Render(fmt.Sprintf(" %3d", m.vol)))
+	m.addZone(bx+1+vx, by+len(lines), 10, 1, "vol", 0, "")
+	lines = append(lines, vbld.sb.String())
+
+	switch {
+	case m.wv.on:
+		info := fmt.Sprintf("%s WAVE · +%d", G.Wave, len(m.queue)-m.qIdx-1)
+		if m.wv.loading {
+			info += " " + spinner()
+		}
+		lines = append(lines, " "+stA.Render(trunc(info, iw-2)))
+	case m.qName != "":
+		lines = append(lines, " "+stDim.Render(trunc(fmt.Sprintf("%s %s  %d/%d", G.Note, m.qName, m.qIdx+1, len(m.queue)), iw-2)))
+	}
+	return box("NOW PLAYING", lines, w, h, false)
+}
+
+func (m *model) viewEQ() string {
+	var sb strings.Builder
+	for i, v := range m.eq {
+		c := G.EQ[min(len(G.EQ)-1, int(v*float64(len(G.EQ))))]
+		col := lerp3(th.C, th.A, float64(i)/11)
+		sb.WriteString(grad(string(c), col, col) + " ")
+	}
+	return sb.String()
+}
+
+func lerp3(a, b [3]float64, t float64) [3]float64 {
+	return [3]float64{a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t}
+}
+
+func spinner() string { return G.Spin[(time.Now().UnixMilli()/150)%int64(len(G.Spin))] }
+
+func srcTag(s string) string {
+	switch s {
+	case "yt":
+		return lipgloss.NewStyle().Foreground(colRed).Render("YT")
+	case "sc":
+		return lipgloss.NewStyle().Foreground(colOrange).Render("SC")
+	case "sp":
+		return lipgloss.NewStyle().Foreground(colGreen).Render("SP")
+	}
+	return "  "
+}
+
+func (m *model) viewPlaylists(bx, w, h int) string {
+	iw := w - 2
+	ls := m.lists()
+	rows := h - 2
+	m.plOff = scroll(m.plCur, m.plOff, rows)
+	var lines []string
+	for i := m.plOff; i < len(ls) && len(lines) < rows; i++ {
+		p := ls[i]
+		icon := G.Arrow + " "
+		if m.isSearch(p) {
+			icon = G.Search + " "
+		}
+		cnt := strconv.Itoa(len(p.Tracks))
+		txt := pad(icon+trunc(p.Name, iw-len(cnt)-4), iw-len(cnt)-1) + cnt + " "
+		m.addZone(bx+1, 2+len(lines), iw, 1, "pl", i, "")
+		switch {
+		case i == m.plCur && m.focus == 0:
+			lines = append(lines, stSel.Render(txt))
+		case i == m.plCur:
+			lines = append(lines, stSelDim.Render(txt))
+		case m.isSearch(p):
+			lines = append(lines, stA.Render(txt))
+		default:
+			lines = append(lines, stText.Render(txt))
+		}
+	}
+	return box("PLAYLISTS", lines, w, h, m.focus == 0)
+}
+
+func (m *model) viewTracks(bx, w, h int) string {
+	iw := w - 2
+	pl := m.curList()
+	if m.input == inAddTo {
+		lines := []string{stDim.Render(T("addToHint")), ""}
+		for i, p := range m.lib.Playlists {
+			t := pad(" "+G.Arrow+" "+trunc(p.Name, iw-4), iw)
+			m.addZone(bx+1, 2+len(lines), iw, 1, "pick", i, "")
+			if i == m.pickCur {
+				lines = append(lines, stSel.Render(t))
+			} else {
+				lines = append(lines, stText.Render(t))
+			}
+		}
+		return box("ADD TO", lines, w, h, true)
+	}
+	if pl == nil {
+		return box("TRACKS", nil, w, h, m.focus == 1)
+	}
+	title := strings.ToUpper(pl.Name)
+	rows := h - 2
+	if len(pl.Tracks) == 0 {
+		return box(title, []string{"", stDim.Render(T("empty1")), stDim.Render(T("empty2")), stDim.Render(T("empty3"))}, w, h, m.focus == 1)
+	}
+	m.trOff = scroll(m.trCur, m.trOff, rows)
+	np := m.nowPlaying()
+	var lines []string
+	for i := m.trOff; i < len(pl.Tracks) && len(lines) < rows; i++ {
+		t := pl.Tracks[i]
+		playing := np != nil && trackKey(*np) == trackKey(t) && m.qName == pl.Name
+		mark := "  "
+		if playing {
+			mark = G.Note + " "
+		}
+		num := fmt.Sprintf("%02d ", i+1)
+		dur := ""
+		if t.Duration > 0 {
+			dur = fmtDurShort(t.Duration)
+		}
+		nameW := iw - 2 - len(num) - 3 - 7
+		name := t.Title
+		if t.Artist != "" {
+			name += " · " + t.Artist
+		}
+		if name == "" {
+			name = t.URL
+		}
+		body := pad(trunc(name, nameW), nameW)
+		durS := fmt.Sprintf("%7s", dur)
+		m.addZone(bx+1, 2+len(lines), iw, 1, "tr", i, "")
+		sel := i == m.trCur
+		switch {
+		case sel && m.focus == 1:
+			lines = append(lines, stSel.Render(mark+num+body)+" "+srcTag(t.Source)+stSel.Render(durS))
+		case sel:
+			lines = append(lines, stSelDim.Render(mark+num+body)+" "+srcTag(t.Source)+stSelDim.Render(durS))
+		case playing:
+			lines = append(lines, stPlay.Render(mark+num+body)+" "+srcTag(t.Source)+stPlay.Render(durS))
+		default:
+			lines = append(lines, stDim.Render(mark+num)+stText.Render(body)+" "+srcTag(t.Source)+stDim.Render(durS))
+		}
+	}
+	return box(title, lines, w, h, m.focus == 1)
+}
+
+func (m *model) viewFooter(W int) string {
+	y1, y2 := m.h-2, m.h-1
+	cur := stB.Render("█")
+	if time.Now().UnixMilli()/500%2 == 0 {
+		cur = " "
+	}
+	var b lineB
+	chip := func(label, act string, on bool) {
+		st := stBtn
+		if on {
+			st = stKey
+		}
+		s := st.Render(" " + label + " ")
+		x := b.add(s)
+		m.addZone(x, y1, lipgloss.Width(s), 1, "btn", 0, act)
+	}
+	switch m.input {
+	case inSearch:
+		b.add(stA.Render(" " + G.Search + " " + T("fSearch") + " "))
+		chip("YT", "tab", m.searchSrc == "yt")
+		chip("SC", "tab", m.searchSrc == "sc")
+		b.add(" " + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fSearchHint")))
+	case inImport:
+		b.add(stA.Render(" "+T("fImport")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fImportHint")))
+	case inNewPl:
+		b.add(stA.Render(" "+T("fNewPl")+" ") + stText.Render(sanitize(m.buf)) + cur)
+	case inConfirm:
+		b.add(stB.Render(" " + G.Err + " " + m.buf + "  "))
+		chip(T("yes"), "y", true)
+		b.add(" ")
+		chip(T("no"), "esc", false)
+	default:
+		switch {
+		case m.busy != "":
+			b.add(stA.Render(" " + spinner() + " " + m.busy))
+		case m.status != "" && time.Since(m.statusAt) < 6*time.Second:
+			b.add(stPlay.Render(" " + m.status))
+		default:
+			b.add(stDeep(" ░▒▓ ready ▓▒░"))
+		}
+	}
+	l1 := trunc2(b.sb.String(), W)
+
+	keys := [][3]string{{"SPC", "play", " "}, {"W", "wave", "w"}, {"/", "search", "/"}, {"I", "import", "i"}, {"C", "new", "c"},
+		{"F", "♥", "f"}, {"A", "add", "a"}, {"T", "theme", "t"}, {"L", "lang", "l"}, {"?", "help", "?"}, {"Q", "quit", "q"}}
+	var k lineB
+	for _, kk := range keys {
+		part := stKey.Render(" "+kk[0]+" ") + stDim.Render(" "+kk[1]+"  ")
+		if k.x+lipgloss.Width(part) > W {
+			break
+		}
+		x := k.add(part)
+		m.addZone(x, y2, lipgloss.Width(part)-1, 1, "btn", 0, kk[2])
+	}
+	return l1 + "\n" + k.sb.String()
+}
+
+func helpLines() []string {
+	rows := [][2]string{
+		{T("h.mouse"), T("h.mouse1")}, {"", T("h.mouse2")}, {"", T("h.mouse3")}, {"", T("h.mouse4")},
+		{"W", T("h.wave")},
+		{"↑↓ / j k", T("h.nav")}, {"Tab", T("h.tab")}, {"Enter", T("h.enter")},
+		{"Space", T("h.space")}, {"n / p", T("h.np")}, {"← →", T("h.seek")},
+		{"+ / -", T("h.vol")}, {"s / r", T("h.sr")},
+		{"/", T("h.search")}, {"i", T("h.import")}, {"c", T("h.new")}, {"a", T("h.add")}, {"f", T("h.like")},
+		{"d", T("h.del")}, {"x", T("h.art")}, {"t", T("h.theme")}, {"l", T("h.lang")}, {"q", T("h.quit")},
+	}
+	out := []string{""}
+	for _, r := range rows {
+		out = append(out, "  "+stA.Render(pad(r[0], 10))+stText.Render(r[1]))
+	}
+	out = append(out, "", stDim.Render(T("h.keys")), stDim.Render(T("h.close")))
+	return out
+}
+
+// ---------------- drawing helpers ----------------
+
+func box(title string, lines []string, w, h int, focused bool) string {
+	bc := lipgloss.NewStyle().Foreground(hexc(lerp3(th.C, [3]float64{20, 22, 30}, 0.45)))
+	tc := stDim
+	if focused {
+		bc = lipgloss.NewStyle().Foreground(hexc(th.B))
+		tc = stA.Bold(true)
+	}
+	iw := w - 2
+	t := " " + G.Dia + " " + trunc(title, iw-10) + " " + G.Dia + " "
+	tw := lipgloss.Width(t)
+	var sb strings.Builder
+	sb.WriteString(bc.Render(G.TL+G.H) + tc.Render(t) + bc.Render(strings.Repeat(G.H, max(0, iw-1-tw))+G.TR) + "\n")
+	side := bc.Render(G.V)
+	for i := 0; i < h-2; i++ {
+		ln := ""
+		if i < len(lines) {
+			ln = lines[i]
+		}
+		sb.WriteString(side + pad(ln, iw) + side + "\n")
+	}
+	sb.WriteString(bc.Render(G.BL + strings.Repeat(G.H, iw) + G.BR))
+	return sb.String()
+}
+
+// pad an ANSI string to visible width w (truncating if longer)
+func pad(s string, w int) string {
+	vw := lipgloss.Width(s)
+	if vw > w {
+		return trunc2(s, w)
+	}
+	return s + strings.Repeat(" ", w-vw)
+}
+
+// trunc sanitizes plain text and cuts it to w cells
+func trunc(s string, w int) string {
+	if w <= 0 {
+		return ""
+	}
+	return runewidth.Truncate(sanitize(s), w, "…")
+}
+
+// ANSI-aware truncate
+func trunc2(s string, w int) string {
+	if lipgloss.Width(s) <= w {
+		return s
+	}
+	return lipgloss.NewStyle().MaxWidth(w).Render(s)
+}
+
+func scroll(cur, off, rows int) int {
+	if cur < off {
+		off = cur
+	}
+	if cur >= off+rows {
+		off = cur - rows + 1
+	}
+	return max(0, off)
+}
+
+func fmtDur(s float64) string {
+	if s <= 0 || math.IsNaN(s) {
+		return "--:--"
+	}
+	n := int(s)
+	if n >= 3600 {
+		return fmt.Sprintf("%d:%02d:%02d", n/3600, n/60%60, n%60)
+	}
+	return fmt.Sprintf("%02d:%02d", n/60, n%60)
+}
+
+// fmtDurShort fits the 6-cell duration column: "04:21", "2h26"
+func fmtDurShort(s int) string {
+	if s >= 3600 {
+		return fmt.Sprintf("%dh%02d", s/3600, s/60%60)
+	}
+	return fmtDur(float64(s))
+}

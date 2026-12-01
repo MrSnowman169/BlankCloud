@@ -1,0 +1,72 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"runtime/debug"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+	"github.com/muesli/termenv"
+)
+
+var prog *tea.Program
+
+func main() {
+	// keep the Go heap tiny: aggressive GC + soft memory cap
+	debug.SetGCPercent(40)
+	debug.SetMemoryLimit(24 << 20)
+
+	cfg := loadConfig()
+	if cfg.Lang == "" {
+		setLang(systemLang()) // before the first-run language choice
+	} else {
+		setLang(cfg.Lang)
+	}
+	enableVT()
+	initGlyphs()
+	applyTheme(cfg.Theme)
+
+	for _, a := range os.Args[1:] {
+		switch a {
+		case "--setup", "-s":
+			cfg.SetupDone = false
+		case "--install":
+			installCommands()
+			return
+		case "--uninstall":
+			uninstallCommands()
+			return
+		case "--version", "-v":
+			fmt.Println(AppName, "v"+AppVersion)
+			return
+		case "--help", "-h":
+			fmt.Println(AppName + T("cliHelp"))
+			return
+		}
+	}
+	if !cfg.SetupDone {
+		runSetup(cfg)
+	}
+	lipgloss.SetColorProfile(termenv.TrueColor)
+
+	lib := loadLibrary()
+	m := newModel(cfg, lib)
+	prog = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
+
+	pl, err := NewPlayer(cfg, func(msg any) { prog.Send(msg) })
+	if err != nil {
+		m.setStatus(errMsg(err.Error()))
+	} else {
+		m.player = pl
+	}
+
+	_, runErr := prog.Run()
+	pl.Close()
+	cfg.Save()
+	lib.Save()
+	if runErr != nil {
+		fmt.Println(Tf("runErr", runErr))
+		os.Exit(1)
+	}
+}
