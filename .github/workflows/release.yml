@@ -52,6 +52,9 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" dist/* install.ps1 install.sh --clobber
           else
-            gh release create "$GITHUB_REF_NAME" dist/* install.ps1 install.sh \
+            # tags like v0.3.0-pre-release / v1.0.0-beta are marked as pre-releases,
+            # so "releases/latest" (used by the installers) keeps pointing at the last stable one
+            PRE=""; [[ "$GITHUB_REF_NAME" == *-* ]] && PRE="--prerelease"
+            gh release create "$GITHUB_REF_NAME" dist/* install.ps1 install.sh $PRE \
               --title "BlankCloud $GITHUB_REF_NAME" --notes-file .github/RELEASE_NOTES.md
           fi
