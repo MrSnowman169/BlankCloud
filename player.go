@@ -42,7 +42,7 @@ func NewPlayer(cfg *Config, send func(any)) (*Player, error) {
 		"--cache=yes", "--demuxer-max-bytes=2MiB", "--demuxer-max-back-bytes=256KiB",
 		"--demuxer-readahead-secs=20", "--vo=null", "--hwdec=no", "--no-config",
 		"--audio-display=no", "--load-scripts=no", "--ytdl=yes", "--gapless-audio=no",
-		fmt.Sprintf("--volume=%d", cfg.Volume),
+		fmt.Sprintf("--volume=%d", cfg.Volume), "--volume-max=200",
 	}
 	// every built-in Lua script = its own Lua VM + thread; keep only ytdl_hook.
 	// Options differ between mpv versions, so add only the ones this mpv knows.

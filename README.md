@@ -118,7 +118,7 @@ Endless "more like this" radio:
 - Everything is stored locally in one small JSON file.
 
 ### ▶ Playback
-- Pause, next and previous track, seek ±5 s, volume 0–130.
+- Pause, next and previous track, seek ±5 s, volume 0–200 (above 100 is amplification — louder, but may distort).
 - **Shuffle** and **Repeat**: off / all / one.
 - **Instant track switching**: the next track's stream is resolved in advance, so switching takes under a second instead of 5–10.
 - Broken or removed tracks are skipped automatically.
@@ -131,13 +131,20 @@ Endless "more like this" radio:
 - Every player button and every hint at the bottom is clickable.
 
 ### 🎨 Look
-- 5 themes (`T`): **chrome** (ice and chrome, default), **aqua** (iMac G3), **sunset** (peach), **mono**, **neon**.
+- 6 themes (`T`): **chrome** (ice and chrome, default), **aqua** (iMac G3), **sunset** (peach), **mono**, **neon** and your own **custom** theme.
+- **Settings screen (`Z`)**, every change applies live and is saved:
+  - **custom theme, auto**: pick one accent color (`#RRGGBB`) and the app builds a matching palette for a dark terminal;
+  - **custom theme, manual**: set all 8 colors yourself (accent, second accent, deep accent, text, dim text, buttons/frames, "playing", cover back side). Manual mode starts from the auto palette, so you only tweak what you want;
+  - **language**;
+  - **every key can be rebound**: Enter on an action, then press the new key. If the key is taken, the two actions swap. Bindings work on the Cyrillic layout too.
 - 3 languages (`L`): русский, українська, English.
 - Works in Windows Terminal and in the **classic cmd.exe**. The old console gets a compatible symbol set, and the layout doesn't break.
 - Titles are cleaned of invisible characters, emoji and broken combining letters, so they never break the layout.
 
 
 <p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
+
+<p align="center"><img src="docs/settings.png" alt="Settings (Z): a custom theme built from one accent color, key bindings" width="900"><br><sub>Settings (<code>Z</code>): a custom theme built from one accent color, key bindings</sub></p>
 
 ### ⚡ Lightweight
 - The player itself uses about **15 MB of RAM**, mpv about 30–40 MB while playing. Far less than the official clients.
@@ -167,9 +174,10 @@ Endless "more like this" radio:
 | `t` | theme |
 | `l` | language |
 | `?` | help |
+| `z` | settings: theme, colors, language, keys |
 | `q` | quit |
 
-Keys also work with a Cyrillic keyboard layout.
+These are the defaults: **every key can be changed in the settings (`Z`)**. Keys also work with a Cyrillic keyboard layout.
 
 
 <p align="center"><img src="docs/help.png" alt="Help screen: ?" width="900"><br><sub>Help screen: <code>?</code></sub></p>
@@ -189,6 +197,23 @@ blankcloud --version
 | `BLANKCLOUD_MPV_ARGS` | extra mpv options, e.g. `--audio-device=…` |
 | `BLANKCLOUD_COMPAT=1` | force the compatible symbol set |
 
+### config.json
+
+Everything the settings screen changes is stored in `config.json`, so it can also be edited by hand or shared:
+
+```json
+{
+  "theme": "custom",
+  "custom_theme": {
+    "mode": "auto",
+    "accent": "#FF8FB1"
+  },
+  "keys": { "wave": "v", "next": "right", "seekFwd": "." }
+}
+```
+
+Action names for `keys`: `play` `next` `prev` `seekFwd` `seekBack` `volUp` `volDown` `wave` `shuffle` `repeat` `search` `import` `newPl` `like` `add` `delete` `art` `theme` `lang` `settings` `help` `focus` `quit`. Manual mode uses `"mode": "manual"` plus `"colors": {"a": "#…", "b": "#…", "c": "#…", "text": "#…", "dim": "#…", "deep": "#…", "play": "#…", "back": "#…"}`.
+
 Settings and playlists live in `%APPDATA%\blankcloud` on Windows, `~/.config/blankcloud` on Linux and `~/Library/Application Support/blankcloud` on macOS. API keys are stored **only on your computer**.
 
 ## FAQ
@@ -198,6 +223,10 @@ Settings and playlists live in `%APPDATA%\blankcloud` on Windows, `~/.config/bla
 **Why does Spotify play from YouTube?** Spotify doesn't let third-party apps stream audio, so only track lists are taken from Spotify.
 
 **Is this Python?** No, BlankCloud is written in Go. yt-dlp runs for a couple of seconds to get a track's stream link and then exits.
+
+## Contributing
+
+Want to change the player or add a feature? See [CONTRIBUTING.md](CONTRIBUTING.md): how to build it, where things live in the code and how to send a pull request.
 
 ## License
 

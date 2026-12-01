@@ -25,7 +25,9 @@ func main() {
 	}
 	enableVT()
 	initGlyphs()
+	setCustomTheme(cfg.Custom)
 	applyTheme(cfg.Theme)
+	loadKeys(cfg.Keys)
 
 	for _, a := range os.Args[1:] {
 		switch a {

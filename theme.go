@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strings"
 	"unicode"
@@ -54,9 +55,149 @@ func hexc(c [3]float64) lipgloss.Color {
 	return lipgloss.Color(fmt.Sprintf("#%02X%02X%02X", int(c[0]), int(c[1]), int(c[2])))
 }
 
+// ---------------- custom theme ----------------
+// "custom" is the 6th theme in the T rotation. Auto mode builds the whole palette
+// from one accent color; manual mode takes every color from the user.
+
+type CustomTheme struct {
+	Mode   string            `json:"mode,omitempty"`   // "auto" (default) | "manual"
+	Accent string            `json:"accent,omitempty"` // #RRGGBB
+	Colors map[string]string `json:"colors,omitempty"` // manual: a, b, c, text, dim, deep, play, back
+}
+
+// editable colors of the manual mode, in the order the settings screen shows them
+var customColorKeys = []string{"a", "b", "c", "text", "dim", "deep", "play", "back"}
+
+const defaultAccent = "#9F8CFF"
+
+var customTheme Theme
+
+func allThemes() []Theme { return append(append([]Theme(nil), themes...), customTheme) }
+
+func setCustomTheme(ct CustomTheme) {
+	auto := autoTheme(ct.Accent)
+	if ct.Mode != "manual" {
+		customTheme = auto
+		return
+	}
+	t := auto
+	pick := func(k string, fallback [3]float64) [3]float64 {
+		if c, ok := parseHex(ct.Colors[k]); ok {
+			return c
+		}
+		return fallback
+	}
+	t.A, t.B, t.C, t.Back = pick("a", auto.A), pick("b", auto.B), pick("c", auto.C), pick("back", auto.Back)
+	t.Text = hexs(pick("text", mustHex(auto.Text)))
+	t.Dim = hexs(pick("dim", mustHex(auto.Dim)))
+	t.Deep = hexs(pick("deep", mustHex(auto.Deep)))
+	t.Play = hexs(pick("play", mustHex(auto.Play)))
+	customTheme = t
+}
+
+// themeColors returns the 8 colors of a theme as #RRGGBB, keyed like customColorKeys
+func themeColors(t Theme) map[string]string {
+	return map[string]string{"a": hexs(t.A), "b": hexs(t.B), "c": hexs(t.C), "back": hexs(t.Back),
+		"text": t.Text, "dim": t.Dim, "deep": t.Deep, "play": t.Play}
+}
+
+// autoTheme derives a harmonious palette for a dark terminal from one accent
+func autoTheme(accent string) Theme {
+	rgb, ok := parseHex(accent)
+	if !ok {
+		rgb, _ = parseHex(defaultAccent)
+	}
+	h, s, l := rgbToHSL(rgb)
+	s = math.Max(0.35, s)
+	l = math.Min(0.8, math.Max(0.62, l)) // readable on a dark background
+	return Theme{
+		Name: "custom",
+		A:    hslToRGB(h, s, l),
+		B:    hslToRGB(h+40, s*0.9, math.Min(0.82, l+0.03)),
+		C:    hslToRGB(h-20, s*0.55, 0.47),
+		Text: hexs(hslToRGB(h, 0.18, 0.9)),
+		Dim:  hexs(hslToRGB(h, 0.14, 0.52)),
+		Deep: hexs(hslToRGB(h, 0.22, 0.2)),
+		Play: hexs(hslToRGB(h+150, 0.55, 0.76)),
+		Back: hslToRGB(h-20, s*0.5, 0.35),
+	}
+}
+
+func parseHex(s string) ([3]float64, bool) {
+	s = strings.TrimPrefix(strings.TrimSpace(s), "#")
+	if len(s) == 3 { // #abc → #aabbcc
+		s = string([]byte{s[0], s[0], s[1], s[1], s[2], s[2]})
+	}
+	if len(s) != 6 {
+		return [3]float64{}, false
+	}
+	var r, g, b int
+	if _, err := fmt.Sscanf(strings.ToLower(s), "%02x%02x%02x", &r, &g, &b); err != nil {
+		return [3]float64{}, false
+	}
+	return [3]float64{float64(r), float64(g), float64(b)}, true
+}
+
+func mustHex(s string) [3]float64 { c, _ := parseHex(s); return c }
+
+func hexs(c [3]float64) string { return string(hexc(c)) }
+
+func rgbToHSL(c [3]float64) (h, s, l float64) {
+	r, g, b := c[0]/255, c[1]/255, c[2]/255
+	mx, mn := math.Max(r, math.Max(g, b)), math.Min(r, math.Min(g, b))
+	l = (mx + mn) / 2
+	if mx == mn {
+		return 0, 0, l
+	}
+	d := mx - mn
+	if l > 0.5 {
+		s = d / (2 - mx - mn)
+	} else {
+		s = d / (mx + mn)
+	}
+	switch mx {
+	case r:
+		h = (g - b) / d
+		if g < b {
+			h += 6
+		}
+	case g:
+		h = (b-r)/d + 2
+	default:
+		h = (r-g)/d + 4
+	}
+	return h * 60, s, l
+}
+
+func hslToRGB(h, s, l float64) [3]float64 {
+	h = math.Mod(math.Mod(h, 360)+360, 360) / 360
+	s = math.Max(0, math.Min(1, s))
+	if s == 0 {
+		return [3]float64{l * 255, l * 255, l * 255}
+	}
+	q := l * (1 + s)
+	if l >= 0.5 {
+		q = l + s - l*s
+	}
+	p := 2*l - q
+	f := func(t float64) float64 {
+		t = math.Mod(t+1, 1)
+		switch {
+		case t < 1.0/6:
+			return p + (q-p)*6*t
+		case t < 0.5:
+			return q
+		case t < 2.0/3:
+			return p + (q-p)*(2.0/3-t)*6
+		}
+		return p
+	}
+	return [3]float64{math.Round(f(h+1.0/3) * 255), math.Round(f(h) * 255), math.Round(f(h-1.0/3) * 255)}
+}
+
 func applyTheme(name string) {
 	th = themes[0]
-	for _, t := range themes {
+	for _, t := range allThemes() {
 		if t.Name == name {
 			th = t
 		}
@@ -76,13 +217,16 @@ func applyTheme(name string) {
 	coverBack = th.Back
 }
 
-func nextTheme() string {
-	for i, t := range themes {
+func nextTheme() string { return stepTheme(1) }
+
+func stepTheme(d int) string {
+	all := allThemes()
+	for i, t := range all {
 		if t.Name == th.Name {
-			return themes[(i+1)%len(themes)].Name
+			return all[((i+d)%len(all)+len(all))%len(all)].Name
 		}
 	}
-	return themes[0].Name
+	return all[0].Name
 }
 
 func stDeep(s string) string { return stDeepS.Render(s) }

@@ -106,6 +106,13 @@ type model struct {
 	busy     string
 	help     bool
 
+	settings bool // Z screen
+	setCur   int
+	setOff   int
+	setEdit  bool // typing a color
+	setBuf   string
+	capture  string // action waiting for its new key
+
 	// layout + mouse
 	zones      []zone
 	leftW, plW int
@@ -483,6 +490,18 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.help = false
 		return m, nil
 	}
+	if m.settings && e.X >= m.leftW && e.Y < m.h-2 { // the settings panel handles its own area
+		switch e.Button {
+		case tea.MouseButtonWheelUp:
+			m.settingsMouse(zone{}, false, -1)
+		case tea.MouseButtonWheelDown:
+			m.settingsMouse(zone{}, false, 1)
+		case tea.MouseButtonLeft:
+			z, ok := m.hit(e.X, e.Y)
+			m.settingsMouse(z, ok, 0)
+		}
+		return m, nil
+	}
 	switch e.Button {
 	case tea.MouseButtonWheelUp, tea.MouseButtonWheelDown:
 		d := 1
@@ -552,13 +571,17 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		}
 	case "vol":
 		frac := float64(e.X-z.x0+1) / float64(z.x1-z.x0)
-		m.setVol(int(frac*26+0.5) * 5)
+		m.setVol(int(frac*40+0.5) * 5)
 	case "cover":
 		m.artMode ^= 1
 	case "btn":
 		// footer/player buttons behave like their keys; an open text prompt is closed first
 		if m.input != inNone && m.input != inConfirm && z.act != "tab" {
 			m.input = inNone
+		}
+		if _, isAction := bindings[z.act]; isAction && m.input == inNone {
+			m.capture, m.setEdit = "", false
+			return m.doAction(z.act)
 		}
 		return m.key(keyFor(z.act))
 	}
@@ -569,80 +592,119 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	s := k.String()
+	if s == "ctrl+c" {
+		return m, tea.Quit
+	}
 	if m.input != inNone {
 		return m.keyInput(k)
+	}
+	if m.settings {
+		return m.settingsKey(k)
 	}
 	if m.help {
 		m.help = false
 		return m, nil
 	}
 	pl := m.curList()
+	// fixed navigation keys
 	switch s {
-	case "ctrl+c", "q", "й":
-		return m, tea.Quit
-	case "?", ",":
-		m.help = true
-	case "tab", "shift+tab":
-		m.focus ^= 1
-	case "up", "k", "л":
+	case "up":
 		m.move(-1)
-	case "down", "j", "о":
+		return m, nil
+	case "down":
 		m.move(1)
+		return m, nil
 	case "pgup":
 		m.move(-10)
+		return m, nil
 	case "pgdown":
 		m.move(10)
-	case "home", "g":
+		return m, nil
+	case "home":
 		m.move(-1 << 20)
-	case "end", "G":
+		return m, nil
+	case "end":
 		m.move(1 << 20)
+		return m, nil
 	case "enter":
 		if m.focus == 0 {
 			m.focus, m.trCur, m.trOff = 1, 0, 0
 		} else if pl != nil {
 			return m, m.playFrom(pl, m.trCur)
 		}
-	case " ":
+		return m, nil
+	}
+	n := normKey(s) // Cyrillic layout → same physical key
+	if act := keymap[n]; act != "" {
+		return m.doAction(act)
+	}
+	// vim-style navigation for keys that aren't bound to an action
+	switch n {
+	case "k":
+		m.move(-1)
+	case "j":
+		m.move(1)
+	case "g":
+		m.move(-1 << 20)
+	case "G":
+		m.move(1 << 20)
+	}
+	return m, nil
+}
+
+// doAction runs a rebindable action (keyboard, player buttons and footer buttons)
+func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
+	pl := m.curList()
+	switch act {
+	case "quit":
+		return m, tea.Quit
+	case "help":
+		m.help, m.settings = true, false
+	case "settings":
+		m.openSettings()
+	case "focus":
+		m.focus ^= 1
+	case "play":
 		if m.player != nil && m.playing {
 			m.player.TogglePause()
 		} else if pl != nil && len(pl.Tracks) > 0 {
 			return m, m.playFrom(pl, m.trCur)
 		}
-	case "n", "т":
+	case "next":
 		m.waveSkipped()
 		return m, m.next(false)
-	case "p", "з":
+	case "prev":
 		return m, m.prev()
-	case "right":
+	case "seekFwd":
 		if m.player != nil {
 			m.player.Seek(5)
 		}
-	case "left":
+	case "seekBack":
 		if m.player != nil {
 			m.player.Seek(-5)
 		}
-	case "+", "=":
+	case "volUp":
 		m.setVol(m.vol + 5)
-	case "-", "_":
+	case "volDown":
 		m.setVol(m.vol - 5)
-	case "s", "ы", "і":
+	case "shuffle":
 		m.shuffle = !m.shuffle
-	case "r", "к":
+	case "repeat":
 		m.repeat = (m.repeat + 1) % 3
-	case "x", "ч":
+	case "art":
 		m.artMode ^= 1
-	case "t", "е":
+	case "theme":
 		applyTheme(nextTheme())
 		m.cfg.Theme = th.Name
 		m.cfg.Save()
 		m.setStatus(okMsg(Tf("theme", th.Name)))
-	case "/", "ctrl+f", ".":
+	case "search":
 		m.input, m.buf = inSearch, ""
-	case "i", "ш":
+	case "import":
 		m.input, m.buf = inImport, ""
-	case "c", "с":
+	case "newPl":
 		m.input, m.buf = inNewPl, ""
-	case "f", "а":
+	case "like":
 		// in the wave ♥ means "the playing track" and steers the wave towards it
 		if np := m.nowPlaying(); np != nil && (m.wv.on || m.selTrack() == nil) {
 			m.addTo(m.lib.Playlists[0], *np)
@@ -650,25 +712,25 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		} else if t := m.selTrack(); t != nil {
 			m.addTo(m.lib.Playlists[0], *t)
 		}
-	case "w", "ц":
+	case "wave":
 		return m, m.toggleWave()
-	case "l", "д":
+	case "lang":
 		lang = (lang + 1) % len(langCodes)
 		m.cfg.Lang = langCodes[lang]
 		m.cfg.Save()
 		m.setStatus(okMsg(T("langSet")))
-	case "a", "ф":
+	case "add":
 		if m.selTrack() != nil {
 			m.input, m.pickCur = inAddTo, 0
 		}
-	case "d", "в", "delete":
+	case "delete":
 		m.askDelete()
 	}
 	return m, nil
 }
 
 func (m *model) setVol(v int) {
-	m.vol = max(0, min(130, v))
+	m.vol = max(0, min(200, v))
 	if m.player != nil {
 		m.player.SetVolume(m.vol)
 	}
@@ -849,9 +911,12 @@ func (m *model) View() string {
 
 	left := m.viewNow(m.leftW, bodyH)
 	var right string
-	if m.help {
+	if m.settings {
 		m.plW = rightW
-		right = box("HELP", helpLines(), rightW, bodyH, true)
+		right = m.viewSettings(m.leftW, rightW, bodyH)
+	} else if m.help {
+		m.plW = rightW
+		right = box("HELP", m.helpLines(rightW-2), rightW, bodyH, true)
 	} else {
 		m.plW = min(32, max(20, rightW/3))
 		right = lipgloss.JoinHorizontal(lipgloss.Top,
@@ -990,23 +1055,23 @@ func (m *model) viewNow(w, h int) string {
 	}
 	cb, y = &lineB{}, by+len(lines)
 	cb.add(" ")
-	btn(G.Prev, "p", false)
-	btn(pp, " ", m.playing && !m.paused)
-	btn(G.Next, "n", false)
-	btn("♥", "f", liked)
+	btn(G.Prev, "prev", false)
+	btn(pp, "play", m.playing && !m.paused)
+	btn(G.Next, "next", false)
+	btn("♥", "like", liked)
 	lines = append(lines, cb.sb.String())
 
 	cb, y = &lineB{}, by+len(lines)
 	cb.add(" ")
-	btn(G.Wave+" WAVE", "w", m.wv.on)
-	btn(G.Shuf+" SHUF", "s", m.shuffle)
-	btn([]string{G.Rep + " OFF", G.Rep + " ALL", G.Rep + " ONE"}[m.repeat], "r", m.repeat > 0)
+	btn(G.Wave+" WAVE", "wave", m.wv.on)
+	btn(G.Shuf+" SHUF", "shuffle", m.shuffle)
+	btn([]string{G.Rep + " OFF", G.Rep + " ALL", G.Rep + " ONE"}[m.repeat], "repeat", m.repeat > 0)
 	lines = append(lines, cb.sb.String())
 
 	// volume (click / wheel)
 	var vbld lineB
 	vbld.add(" " + stDim.Render("VOL "))
-	vb := (m.vol*10 + 65) / 130
+	vb := (m.vol*10 + 100) / 200
 	vx := vbld.add(grad(strings.Repeat(G.VolOn, vb), th.C, th.A) + stDeep(strings.Repeat(G.VolOff, 10-vb)))
 	vbld.add(stText.Render(fmt.Sprintf(" %3d", m.vol)))
 	m.addZone(bx+1+vx, by+len(lines), 10, 1, "vol", 0, "")
@@ -1190,35 +1255,43 @@ func (m *model) viewFooter(W int) string {
 	}
 	l1 := trunc2(b.sb.String(), W)
 
-	keys := [][3]string{{"SPC", "play", " "}, {"W", "wave", "w"}, {"/", "search", "/"}, {"I", "import", "i"}, {"C", "new", "c"},
-		{"F", "♥", "f"}, {"A", "add", "a"}, {"T", "theme", "t"}, {"L", "lang", "l"}, {"?", "help", "?"}, {"Q", "quit", "q"}}
+	// footer buttons show the CURRENT key of each action (they can be rebound in Z)
+	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"import", "import"}, {"newPl", "new"},
+		{"like", "♥"}, {"add", "add"}, {"theme", "theme"}, {"settings", "settings"}, {"help", "help"}, {"quit", "quit"}}
 	var k lineB
 	for _, kk := range keys {
-		part := stKey.Render(" "+kk[0]+" ") + stDim.Render(" "+kk[1]+"  ")
+		part := stKey.Render(" "+keyShort(kk[0])+" ") + stDim.Render(" "+kk[1]+"  ")
 		if k.x+lipgloss.Width(part) > W {
 			break
 		}
 		x := k.add(part)
-		m.addZone(x, y2, lipgloss.Width(part)-1, 1, "btn", 0, kk[2])
+		m.addZone(x, y2, lipgloss.Width(part)-1, 1, "btn", 0, kk[0])
 	}
 	return l1 + "\n" + k.sb.String()
 }
 
-func helpLines() []string {
-	rows := [][2]string{
-		{T("h.mouse"), T("h.mouse1")}, {"", T("h.mouse2")}, {"", T("h.mouse3")}, {"", T("h.mouse4")},
-		{"W", T("h.wave")},
-		{"↑↓ / j k", T("h.nav")}, {"Tab", T("h.tab")}, {"Enter", T("h.enter")},
-		{"Space", T("h.space")}, {"n / p", T("h.np")}, {"← →", T("h.seek")},
-		{"+ / -", T("h.vol")}, {"s / r", T("h.sr")},
-		{"/", T("h.search")}, {"i", T("h.import")}, {"c", T("h.new")}, {"a", T("h.add")}, {"f", T("h.like")},
-		{"d", T("h.del")}, {"x", T("h.art")}, {"t", T("h.theme")}, {"l", T("h.lang")}, {"q", T("h.quit")},
-	}
+func (m *model) helpLines(w int) []string {
 	out := []string{""}
-	for _, r := range rows {
-		out = append(out, "  "+stA.Render(pad(r[0], 10))+stText.Render(r[1]))
+	for i, l := range []string{T("h.mouse1"), T("h.mouse2"), T("h.mouse3"), T("h.mouse4")} {
+		head := ""
+		if i == 0 {
+			head = T("h.mouse")
+		}
+		out = append(out, "  "+stA.Render(pad(head, 10))+stText.Render(l))
 	}
-	out = append(out, "", stDim.Render(T("h.keys")), stDim.Render(T("h.close")))
+	out = append(out, "  "+stA.Render(pad("↑↓ Enter", 10))+stText.Render(T("h.nav")+" · "+T("h.enter")), "")
+	// every rebindable action with its current key, in two columns
+	colW := max(24, (w-4)/2)
+	for i := 0; i < len(actions); i += 2 {
+		line := ""
+		for j := i; j < min(i+2, len(actions)); j++ {
+			a := actions[j].id
+			cell := stA.Render(pad(keyLabel(bindings[a]), 7)) + stText.Render(trunc(T("a."+a), colW-9))
+			line += "  " + pad(cell, colW-2)
+		}
+		out = append(out, line)
+	}
+	out = append(out, "", stDim.Render(T("h.rebind")), stDim.Render(T("h.keys")), stDim.Render(T("h.close")))
 	return out
 }
 

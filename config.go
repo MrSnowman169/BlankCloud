@@ -19,15 +19,17 @@ const (
 var AppVersion = "dev"
 
 type Config struct {
-	SpotifyClientID     string `json:"spotify_client_id"`
-	SpotifyRefreshToken string `json:"spotify_refresh_token,omitempty"`
-	YouTubeAPIKey       string `json:"youtube_api_key"`
-	SoundCloudClientID  string `json:"soundcloud_client_id"`
-	MpvPath             string `json:"mpv_path,omitempty"`
-	Volume              int    `json:"volume"`
-	Theme               string `json:"theme,omitempty"`
-	Lang                string `json:"lang,omitempty"`
-	SetupDone           bool   `json:"setup_done"`
+	SpotifyClientID     string            `json:"spotify_client_id"`
+	SpotifyRefreshToken string            `json:"spotify_refresh_token,omitempty"`
+	YouTubeAPIKey       string            `json:"youtube_api_key"`
+	SoundCloudClientID  string            `json:"soundcloud_client_id"`
+	MpvPath             string            `json:"mpv_path,omitempty"`
+	Volume              int               `json:"volume"`
+	Theme               string            `json:"theme,omitempty"`
+	Lang                string            `json:"lang,omitempty"`
+	Custom              CustomTheme       `json:"custom_theme,omitempty"`
+	Keys                map[string]string `json:"keys,omitempty"` // action → key, only the changed ones
+	SetupDone           bool              `json:"setup_done"`
 }
 
 func dataDir() string {

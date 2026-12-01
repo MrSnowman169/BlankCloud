@@ -1,0 +1,139 @@
+package main
+
+import (
+	"strings"
+	"unicode"
+)
+
+// Rebindable actions. Arrow up/down, Enter, Esc and Ctrl+C are fixed.
+type action struct{ id, def string }
+
+var actions = []action{
+	{"play", " "}, {"next", "n"}, {"prev", "p"}, {"seekFwd", "right"}, {"seekBack", "left"},
+	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"repeat", "r"},
+	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "f"}, {"add", "a"},
+	{"delete", "d"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
+	{"help", "?"}, {"focus", "tab"}, {"quit", "q"},
+}
+
+// extra keys that work as long as the user didn't bind them to something else
+// ("." and "," are where "/" and "?" sit on the Cyrillic layout)
+var keyAliases = map[string]string{
+	"=": "volUp", "_": "volDown", "ctrl+f": "search", ".": "search", ",": "help",
+	"delete": "delete", "shift+tab": "focus",
+}
+
+var fixedKeys = map[string]bool{"up": true, "down": true, "enter": true, "esc": true, "ctrl+c": true,
+	"pgup": true, "pgdown": true, "home": true, "end": true}
+
+var (
+	bindings = map[string]string{} // action → key
+	keymap   = map[string]string{} // key → action
+)
+
+func loadKeys(custom map[string]string) {
+	bindings = map[string]string{}
+	for _, a := range actions {
+		bindings[a.id] = a.def
+		if k, ok := custom[a.id]; ok && k != "" && !fixedKeys[k] {
+			bindings[a.id] = k
+		}
+	}
+	rebuildKeymap()
+}
+
+func rebuildKeymap() {
+	keymap = map[string]string{}
+	for a, k := range keyAliases {
+		keymap[a] = k
+	}
+	for _, a := range actions {
+		keymap[bindings[a.id]] = a.id
+	}
+}
+
+// bind assigns key to an action; if another action had that key, the two swap.
+// Returns the action that got the old key ("" when nothing was swapped).
+func bind(act, key string) string {
+	old := bindings[act]
+	swapped := ""
+	for _, a := range actions {
+		if a.id != act && bindings[a.id] == key {
+			bindings[a.id] = old
+			swapped = a.id
+		}
+	}
+	bindings[act] = key
+	rebuildKeymap()
+	return swapped
+}
+
+// customKeys returns only the bindings that differ from the defaults (what goes into config.json)
+func customKeys() map[string]string {
+	out := map[string]string{}
+	for _, a := range actions {
+		if bindings[a.id] != a.def {
+			out[a.id] = bindings[a.id]
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// ЙЦУКЕН → QWERTY by physical key position, so every binding also works on the
+// Russian and Ukrainian layouts without switching
+var cyrToLat = map[rune]rune{
+	'й': 'q', 'ц': 'w', 'у': 'e', 'к': 'r', 'е': 't', 'н': 'y', 'г': 'u', 'ш': 'i', 'щ': 'o', 'з': 'p',
+	'х': '[', 'ъ': ']', 'ї': ']', 'ф': 'a', 'ы': 's', 'і': 's', 'в': 'd', 'а': 'f', 'п': 'g', 'р': 'h',
+	'о': 'j', 'л': 'k', 'д': 'l', 'ж': ';', 'э': '\'', 'є': '\'', 'я': 'z', 'ч': 'x', 'с': 'c', 'м': 'v',
+	'и': 'b', 'т': 'n', 'ь': 'm', 'б': ',', 'ю': '.', 'ё': '`', 'ґ': '`',
+}
+
+func normKey(s string) string {
+	r := []rune(s)
+	if len(r) != 1 {
+		return s
+	}
+	if l, ok := cyrToLat[unicode.ToLower(r[0])]; ok {
+		if unicode.IsUpper(r[0]) {
+			return string(unicode.ToUpper(l))
+		}
+		return string(l)
+	}
+	return s
+}
+
+// keyLabel shows a key the way people read it
+func keyLabel(k string) string {
+	switch k {
+	case " ":
+		return "Space"
+	case "right":
+		return "→"
+	case "left":
+		return "←"
+	case "tab":
+		return "Tab"
+	case "shift+tab":
+		return "Shift+Tab"
+	case "backspace":
+		return "Backspace"
+	case "delete":
+		return "Del"
+	}
+	if strings.HasPrefix(k, "ctrl+") || strings.HasPrefix(k, "alt+") || strings.HasPrefix(k, "f") && len(k) > 1 {
+		return strings.ToUpper(k[:1]) + k[1:]
+	}
+	return k
+}
+
+// short label for the footer / buttons
+func keyShort(act string) string {
+	k := keyLabel(bindings[act])
+	if k == "Space" {
+		return "SPC"
+	}
+	return strings.ToUpper(k)
+}
