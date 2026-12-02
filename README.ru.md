@@ -11,6 +11,7 @@
 **Консольный музыкальный плеер в стиле Y2K Digital.**
 Без рекламы, без браузера, ~25 МБ оперативки.
 Your music. Your terminal. Your performance.
+
 [English](README.md) · **Русский** · [Українська](README.uk.md)
 
 <p align="center">
