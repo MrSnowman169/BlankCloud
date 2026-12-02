@@ -74,6 +74,7 @@ var tr = map[string][3]string{
 	"h.mouse2": {"ПКМ по треку — добавить в плейлист", "ПКМ по треку — додати до плейлиста", "right click a track — add to playlist"},
 	"h.mouse3": {"колесо над плеером — громкость", "коліщатко над плеєром — гучність", "wheel over the player — volume"},
 	"h.mouse4": {"клик по полосе — перемотка, по обложке — стиль", "клік по смузі — перемотка, по обкладинці — стиль", "click the bar — seek, the cover — style"},
+	"h.mouse5": {"клик по артисту под обложкой — его страница", "клік по артисту під обкладинкою — його сторінка", "click the artist under the cover — artist page"},
 	"h.mouse":  {"мышь", "миша", "mouse"},
 	"h.nav":    {"навигация", "навігація", "navigate"},
 	"h.tab":    {"плейлисты ↔ треки", "плейлисти ↔ треки", "playlists ↔ tracks"},

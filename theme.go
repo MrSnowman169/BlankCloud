@@ -72,7 +72,7 @@ const defaultAccent = "#9F8CFF"
 
 var customTheme Theme
 
-func allThemes() []Theme { return append(append([]Theme(nil), themes...), customTheme) }
+func allThemes() []Theme { return append(append([]Theme(nil), themes...), customTheme, adaptedTheme) }
 
 func setCustomTheme(ct CustomTheme) {
 	auto := autoTheme(ct.Accent)
@@ -196,12 +196,18 @@ func hslToRGB(h, s, l float64) [3]float64 {
 }
 
 func applyTheme(name string) {
-	th = themes[0]
-	for _, t := range allThemes() {
-		if t.Name == name {
-			th = t
+	t := themes[0]
+	for _, x := range allThemes() {
+		if x.Name == name {
+			t = x
 		}
 	}
+	setTheme(t)
+}
+
+// setTheme makes t the current theme and rebuilds every style from it
+func setTheme(t Theme) {
+	th = t
 	dark := lipgloss.Color("#0B0E14")
 	stA = lipgloss.NewStyle().Foreground(hexc(th.A))
 	stB = lipgloss.NewStyle().Foreground(hexc(th.B))

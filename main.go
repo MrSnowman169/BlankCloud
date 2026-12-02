@@ -54,7 +54,12 @@ func main() {
 
 	lib := loadLibrary()
 	m := newModel(cfg, lib)
-	prog = tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseCellMotion())
+	if !cfg.NoIntro {
+		m.anim = newAnim(false)
+	}
+	// own signal handling: closing the window (X) plays a short farewell first
+	prog = tea.NewProgram(app{m}, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithoutSignalHandler())
+	watchClose()
 
 	pl, err := NewPlayer(cfg, func(msg any) { prog.Send(msg) })
 	if err != nil {
@@ -65,7 +70,9 @@ func main() {
 
 	restoreIcon := setWindowIcon() // BlankCloud icon in Alt+Tab / taskbar while running
 	_, runErr := prog.Run()
-	restoreIcon()
+	if !windowClosing.Load() { // the closing window can't take messages any more (it would hang)
+		restoreIcon()
+	}
 	pl.Close()
 	cfg.Save()
 	lib.Save()

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"image"
 	_ "image/gif"
 	_ "image/jpeg"
@@ -14,15 +15,20 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// Cover is a tiny NxN RGB texture (N=48 -> ~7KB). Rendering samples it
+// Cover is a small NxN RGB texture (N=48 -> ~7KB). Rendering samples it
 // with a perspective "card flip" around the vertical axis.
 const texN = 48
 
 type Cover struct {
-	px [texN * texN][3]uint8
+	n  int
+	px [][3]uint8
 }
 
-func fetchCover(u string) (*Cover, error) {
+func newCover(n int) *Cover { return &Cover{n: n, px: make([][3]uint8, n*n)} }
+
+func fetchCover(u string) (*Cover, error) { return fetchCoverN(u, texN) }
+
+func fetchCoverN(u string, n int) (*Cover, error) {
 	req, _ := http.NewRequest("GET", u, nil)
 	req.Header.Set("User-Agent", ua)
 	resp, err := httpc.Do(req)
@@ -30,20 +36,25 @@ func fetchCover(u string) (*Cover, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
-	img, _, err := image.Decode(io.LimitReader(resp.Body, 4<<20))
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	img, _, err := image.Decode(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
 		return nil, err
 	}
-	return coverFromImage(img), nil
+	return coverFromImageN(img, n), nil
 }
 
+func coverFromImage(img image.Image) *Cover { return coverFromImageN(img, texN) }
+
 // center-crop to square and box-downsample to texN x texN
-func coverFromImage(img image.Image) *Cover {
+func coverFromImageN(img image.Image, texN int) *Cover {
 	b := img.Bounds()
 	side := min(b.Dx(), b.Dy())
 	x0 := b.Min.X + (b.Dx()-side)/2
 	y0 := b.Min.Y + (b.Dy()-side)/2
-	c := &Cover{}
+	c := newCover(texN)
 	for ty := 0; ty < texN; ty++ {
 		for tx := 0; tx < texN; tx++ {
 			sx0, sx1 := x0+tx*side/texN, x0+(tx+1)*side/texN
@@ -59,7 +70,9 @@ func coverFromImage(img image.Image) *Cover {
 					n++
 				}
 			}
-			c.px[ty*texN+tx] = [3]uint8{uint8(r / n), uint8(g / n), uint8(bl / n)}
+			if n > 0 {
+				c.px[ty*texN+tx] = [3]uint8{uint8(r / n), uint8(g / n), uint8(bl / n)}
+			}
 		}
 	}
 	return c
@@ -67,7 +80,7 @@ func coverFromImage(img image.Image) *Cover {
 
 // defaultCover: iridescent Y2K compact disc
 func defaultCover() *Cover {
-	c := &Cover{}
+	c := newCover(texN)
 	h := float64(texN-1) / 2
 	for y := 0; y < texN; y++ {
 		for x := 0; x < texN; x++ {
@@ -131,14 +144,19 @@ func (c *Cover) Render(angle float64, w, h, mode int) string {
 	glint := math.Mod(angle/(2*math.Pi)*3, 1)*3.2 - 1.6 // chrome highlight sweep
 
 	sub := 1
-	if mode == 1 {
+	if mode >= 1 {
 		sub = 2
 	}
 	rows := h * sub
-	// returns pixel color for screen coords; ok=false -> empty
-	sample := func(col, row int) (r, g, b float64, ok bool) {
-		sx := (float64(col)+0.5)/float64(w)*2 - 1
-		sy := (float64(row)+0.5)/float64(rows)*2 - 1
+	n := c.n
+	texel := func(x, y float64) (float64, float64, float64) {
+		p := c.px[int((y+1)/2*float64(n-1)+0.5)*n+int((x+1)/2*float64(n-1)+0.5)]
+		return float64(p[0]), float64(p[1]), float64(p[2])
+	}
+	// returns pixel color for sub-pixel screen coords; ok=false -> empty
+	at := func(fcol, frow float64) (r, g, b float64, ok bool) {
+		sx := fcol/float64(w)*2 - 1
+		sy := frow/float64(rows)*2 - 1
 		den := d*cos + sx*sin
 		if math.Abs(den) < 1e-4 {
 			return
@@ -152,10 +170,7 @@ func (c *Cover) Render(angle float64, w, h, mode int) string {
 		if y < -1 || y > 1 {
 			return
 		}
-		tx := int((x+1)/2*(texN-1) + 0.5)
-		ty := int((y+1)/2*(texN-1) + 0.5)
-		p := c.px[ty*texN+tx]
-		r, g, b = float64(p[0]), float64(p[1]), float64(p[2])
+		r, g, b = texel(x, y)
 		k := shade
 		if back { // back side: mirrored, dark magenta tint
 			k *= 0.45
@@ -165,6 +180,9 @@ func (c *Cover) Render(angle float64, w, h, mode int) string {
 			r, g, b = r+gl*120, g+gl*120, b+gl*140
 		}
 		return clamp(r * k), clamp(g * k), clamp(b * k), true
+	}
+	sample := func(col, row int) (r, g, b float64, ok bool) {
+		return at(float64(col)+0.5, float64(row)+0.5)
 	}
 
 	last := ""
@@ -238,4 +256,38 @@ func clamp(v float64) float64 {
 		return 255
 	}
 	return v
+}
+
+// RenderFlat draws the cover straight-on with half-blocks (list headers),
+// each sub-pixel averaged over its area of the texture
+func (c *Cover) RenderFlat(w, h int) string {
+	var sb strings.Builder
+	sb.Grow(w * h * 40)
+	n, rows := c.n, h*2
+	area := func(col, row int) (r, g, b int) {
+		x0, x1 := col*n/w, (col+1)*n/w
+		y0, y1 := row*n/rows, (row+1)*n/rows
+		x1, y1 = max(x1, x0+1), max(y1, y0+1)
+		var cnt int
+		for y := y0; y < y1; y++ {
+			for x := x0; x < x1; x++ {
+				p := c.px[y*n+x]
+				r, g, b, cnt = r+int(p[0]), g+int(p[1]), b+int(p[2]), cnt+1
+			}
+		}
+		return r / cnt, g / cnt, b / cnt
+	}
+	for row := 0; row < h; row++ {
+		for col := 0; col < w; col++ {
+			r1, g1, b1 := area(col, row*2)
+			r2, g2, b2 := area(col, row*2+1)
+			sb.WriteString("\x1b[38;2;" + strconv.Itoa(r1) + ";" + strconv.Itoa(g1) + ";" + strconv.Itoa(b1) +
+				";48;2;" + strconv.Itoa(r2) + ";" + strconv.Itoa(g2) + ";" + strconv.Itoa(b2) + "m▀")
+		}
+		sb.WriteString("\x1b[0m")
+		if row < h-1 {
+			sb.WriteByte('\n')
+		}
+	}
+	return sb.String()
 }

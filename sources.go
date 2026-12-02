@@ -191,8 +191,8 @@ func resolveStream(t Track) (string, error) {
 
 // ---------------- search ----------------
 
-func SearchYouTube(cfg *Config, q string) ([]Track, error) {
-	if cfg.YouTubeAPIKey != "" {
+func SearchYouTube(cfg *Config, q string, n int) ([]Track, error) {
+	if cfg.YouTubeAPIKey != "" && n <= 50 {
 		var r struct {
 			Items []struct {
 				ID      struct{ VideoID string } `json:"id"`
@@ -202,7 +202,7 @@ func SearchYouTube(cfg *Config, q string) ([]Track, error) {
 				} `json:"snippet"`
 			} `json:"items"`
 		}
-		u := "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20&q=" +
+		u := "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=" + strconv.Itoa(min(n, 50)) + "&q=" +
 			url.QueryEscape(q) + "&key=" + url.QueryEscape(cfg.YouTubeAPIKey)
 		if err := getJSON(u, nil, &r); err == nil {
 			var out []Track
@@ -215,7 +215,7 @@ func SearchYouTube(cfg *Config, q string) ([]Track, error) {
 		}
 		// quota exceeded etc. -> fall back to yt-dlp
 	}
-	_, es, err := ytdlp("ytsearch20:" + q)
+	_, es, err := ytdlpLimit("ytsearch"+strconv.Itoa(n)+":"+q, n)
 	if err != nil {
 		return nil, err
 	}
@@ -226,12 +226,12 @@ func SearchYouTube(cfg *Config, q string) ([]Track, error) {
 	return out, nil
 }
 
-func SearchSoundCloud(cfg *Config, q string) ([]Track, error) {
+func SearchSoundCloud(cfg *Config, q string, n int) ([]Track, error) {
 	if cfg.SoundCloudClientID != "" {
 		var r struct {
 			Collection []scTrack `json:"collection"`
 		}
-		u := "https://api-v2.soundcloud.com/search/tracks?limit=20&q=" + url.QueryEscape(q) + "&client_id=" + url.QueryEscape(cfg.SoundCloudClientID)
+		u := "https://api-v2.soundcloud.com/search/tracks?limit=" + strconv.Itoa(min(n, 200)) + "&q=" + url.QueryEscape(q) + "&client_id=" + url.QueryEscape(cfg.SoundCloudClientID)
 		if err := getJSON(u, nil, &r); err == nil {
 			var out []Track
 			for _, s := range r.Collection {
@@ -240,7 +240,7 @@ func SearchSoundCloud(cfg *Config, q string) ([]Track, error) {
 			return out, nil
 		}
 	}
-	_, es, err := ytdlp("scsearch20:" + q)
+	_, es, err := ytdlpLimit("scsearch"+strconv.Itoa(n)+":"+q, n)
 	if err != nil {
 		return nil, err
 	}

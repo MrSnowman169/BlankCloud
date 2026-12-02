@@ -25,7 +25,8 @@ func (m *model) setRows() []setRow {
 	} else {
 		r = append(r, setRow{"color", "accent"})
 	}
-	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"junk", ""})
+	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
+		setRow{"intro", ""}, setRow{"outro", ""})
 	r = append(r, setRow{"hdr", "s.hLang"}, setRow{"lang", ""}, setRow{"hdr", "s.hKeys"})
 	for _, a := range actions {
 		r = append(r, setRow{"key", a.id})
@@ -117,6 +118,18 @@ func (m *model) setChange(d int) {
 	case "junk":
 		m.cfg.ShowJunk = !m.cfg.ShowJunk
 		m.saveCfg()
+	case "eq":
+		m.cfg.EQMode, m.cfg.EQClassic = stepEQMode(eqMode(m.cfg), d), false
+		m.saveCfg()
+	case "limit":
+		m.cfg.SearchLimit = stepLimit(searchLimit(m.cfg), d)
+		m.saveCfg()
+	case "intro":
+		m.cfg.NoIntro = !m.cfg.NoIntro
+		m.saveCfg()
+	case "outro":
+		m.cfg.NoOutro = !m.cfg.NoOutro
+		m.saveCfg()
 	case "lang":
 		lang = ((lang+d)%len(langCodes) + len(langCodes)) % len(langCodes)
 		m.cfg.Lang = langCodes[lang]
@@ -128,7 +141,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "theme", "cmode", "lang", "speed", "junk":
+	case "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro":
 		m.setChange(1)
 	case "color":
 		m.setEdit, m.setBuf = true, m.colorValue(r.id)
@@ -219,8 +232,11 @@ func (m *model) settingsKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.moveSet(-1)
 		case n == "j":
 			m.moveSet(1)
-		case keymap[n] == "settings" || keymap[n] == "quit":
+		case keymap[n] == "settings":
 			m.settings = false
+		case keymap[n] == "quit":
+			m.settings = false
+			return m, m.quit()
 		}
 	}
 	return m, nil
@@ -286,6 +302,24 @@ func (m *model) viewSettings(bx, w, h int) string {
 				v = T("s.off")
 			}
 			label, value = T("s.junk"), "‹ "+v+" ›"
+		case "eq":
+			label, value = T("s.eq"), "‹ "+T("s.eq."+eqMode(m.cfg))+" ›"
+		case "limit":
+			v := strconv.Itoa(searchLimit(m.cfg))
+			if searchLimit(m.cfg) < 0 {
+				v = T("s.limitAll")
+			}
+			label, value = T("s.limit"), "‹ "+v+" ›"
+		case "intro", "outro":
+			off := m.cfg.NoIntro
+			if r.kind == "outro" {
+				off = m.cfg.NoOutro
+			}
+			v := T("s.animOn")
+			if off {
+				v = T("s.animOff")
+			}
+			label, value = T("s."+r.kind), "‹ "+v+" ›"
 		case "key":
 			label = T("a." + r.id)
 			if m.capture == r.id {

@@ -31,33 +31,150 @@ func (m *model) liveLib() {
 	m.plCur, m.plOff, m.trCur, m.trOff = 0, 0, 0, 0
 }
 
-// openKind opens an artist or album row from the search results as a list
+// openKind opens an artist page, an album or a playlist row as a list.
+// Albums and playlists start playing from the first track right away.
 func (m *model) openKind(t Track) tea.Cmd {
-	m.busy = Tf("searching", sanitize(t.Title))
+	switch t.Kind {
+	case "head":
+		return nil
+	case "artist":
+		return m.openArtist(t.URL, t.Title, t.Cover)
+	}
+	m.busy = Tf("opening", sanitize(t.Title))
 	return func() tea.Msg {
-		var ts []Track
-		var err error
-		title := t.Title
-		if t.Kind == "artist" {
-			ts, err = openArtist(t.Title)
-			title = t.Title + " · " + T("kindArtist")
-		} else {
-			ts, err = openAlbum(t)
-			if t.Artist != "" {
-				title = t.Artist + " — " + t.Title
-			}
-		}
-		return openMsg{title, ts, err}
+		p, err := openList(t)
+		return openMsg{list: p, err: err, play: true}
 	}
 }
 
-// kindTag: source tag for tracks, AR / AL for artist and album rows
+// openArtist shows an artist page; id may be empty → found by name; avatar from the search row
+func (m *model) openArtist(id, name, avatar string) tea.Cmd {
+	m.busy = Tf("opening", sanitize(name))
+	return func() tea.Msg {
+		if id == "" {
+			var err error
+			if id, _, err = findArtist(mainArtist(name)); err != nil {
+				return openMsg{err: err}
+			}
+		}
+		p, err := fetchArtist(id)
+		if err != nil {
+			return openMsg{err: err}
+		}
+		pl := p.playlist()
+		if avatar != "" {
+			pl.Cover = avatar
+		}
+		return openMsg{list: pl}
+	}
+}
+
+// artistOfTrack: E — the artist page of the selected track, or of the playing one
+func (m *model) artistOfTrack() tea.Cmd {
+	if s := m.selTrack(); s != nil {
+		switch s.Kind {
+		case "artist":
+			return m.openArtist(s.URL, s.Title, s.Cover)
+		case "", "album":
+			return m.artistPage(*s)
+		}
+	}
+	if np := m.nowPlaying(); np != nil {
+		return m.artistPage(*np)
+	}
+	m.setStatus("· " + T("noArtistSel"))
+	return nil
+}
+
+// artistPage opens the page of a track's (first) artist
+func (m *model) artistPage(t Track) tea.Cmd {
+	if t.Artist == "" && t.AID == "" {
+		m.setStatus("· " + T("noArtistSel"))
+		return nil
+	}
+	m.busy = Tf("opening", sanitize(mainArtist(t.Artist)))
+	return func() tea.Msg {
+		id, err := artistOf(t)
+		if err != nil {
+			return openMsg{err: err}
+		}
+		p, err := fetchArtist(id)
+		if err != nil {
+			return openMsg{err: err}
+		}
+		return openMsg{list: p.playlist()}
+	}
+}
+
+// searchLatest: "noize mc последний альбом" → the artist's newest album, playing.
+// The artist page goes to the back stack, so Esc shows the whole discography.
+func searchLatest(name, phrase string) (openMsg, bool) {
+	id, _, err := findArtist(name)
+	if err != nil {
+		return openMsg{}, false
+	}
+	p, err := fetchArtist(id)
+	if err != nil {
+		return openMsg{}, false
+	}
+	al, ok := titled(p, phrase)
+	if !ok {
+		al, ok = newest(p)
+	}
+	if !ok {
+		return openMsg{}, false
+	}
+	pl, err := openList(al)
+	if err != nil || len(pl.Tracks) == 0 {
+		return openMsg{}, false
+	}
+	return openMsg{list: pl, play: true, parent: p.playlist()}, true
+}
+
+// ---------- back stack of opened lists (Esc / Backspace) ----------
+
+type backEntry struct {
+	p            *Playlist
+	trCur, trOff int
+}
+
+// showList puts an opened list (search results, artist, album) on top, remembering the previous one
+func (m *model) showList(p *Playlist) {
+	if m.search != nil {
+		m.back = append(m.back, backEntry{m.search, m.trCur, m.trOff})
+		if len(m.back) > 20 {
+			m.back = m.back[1:]
+		}
+	}
+	m.search = p
+	m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
+	m.move(0)
+}
+
+// goBack returns to the previously opened list
+func (m *model) goBack() bool {
+	n := len(m.back)
+	if n == 0 {
+		return false
+	}
+	e := m.back[n-1]
+	m.back = m.back[:n-1]
+	m.search = e.p
+	m.plCur, m.plOff, m.focus = 0, 0, 1
+	m.trCur, m.trOff = e.trCur, e.trOff
+	m.setStatus("← " + e.p.Name)
+	return true
+}
+
+// kindTag: source tag for tracks, AR / AL / PL for artist, album and playlist rows
 func kindTag(t Track) string {
 	switch t.Kind {
 	case "artist":
 		return stB.Bold(true).Render("AR")
 	case "album":
 		return stA.Bold(true).Render("AL")
+	case "playlist":
+		return stA.Bold(true).Render("PL")
 	}
 	return srcTag(t.Source)
 }

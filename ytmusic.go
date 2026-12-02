@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -15,12 +16,12 @@ import (
 // No key, one request per section, clean song metadata (artist, album, length,
 // album art) — far better than plain YouTube video search for music.
 
-const ytmEndpoint = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false"
-
 var ytmFilter = map[string]string{
-	"songs":   "EgWKAQIIAWoMEA4QChADEAQQCRAF",
-	"albums":  "EgWKAQIYAWoMEA4QChADEAQQCRAF",
-	"artists": "EgWKAQIgAWoMEA4QChADEAQQCRAF",
+	"songs":     "EgWKAQIIAWoMEA4QChADEAQQCRAF",
+	"albums":    "EgWKAQIYAWoMEA4QChADEAQQCRAF",
+	"artists":   "EgWKAQIgAWoMEA4QChADEAQQCRAF",
+	"playlists": "EgeKAQQoAEABagwQDhAKEAMQBBAJEAU=", // community playlists (made by people)
+	"featured":  "EgeKAQQoADgBagwQDhAKEAMQBBAJEAU=", // playlists made by YouTube Music
 }
 
 type ytmItem struct {
@@ -29,16 +30,28 @@ type ytmItem struct {
 	videoID  string
 	browseID string
 	thumb    string
+	artistID string // UC… of the first linked artist
+	dur      string // album / playlist rows keep the length in a fixed column
 }
 
 func ytmSearchRaw(query, filter string) ([]ytmItem, error) {
-	body, _ := json.Marshal(map[string]any{
-		"context": map[string]any{"client": map[string]any{
-			"clientName": "WEB_REMIX", "clientVersion": "1.20241127.01.00", "hl": "en", "gl": "US"}},
-		"query":  query,
-		"params": ytmFilter[filter],
-	})
-	req, _ := http.NewRequest("POST", ytmEndpoint, bytes.NewReader(body))
+	root, err := ytmCall("search", map[string]any{"query": query, "params": ytmFilter[filter]})
+	if err != nil {
+		return nil, err
+	}
+	return ytmListItems(root), nil
+}
+
+// ytmCall posts to the YouTube Music internal API (search / browse)
+func ytmCall(endpoint string, args map[string]any) (any, error) {
+	args["context"] = map[string]any{"client": map[string]any{
+		"clientName": "WEB_REMIX", "clientVersion": "1.20241127.01.00", "hl": "en", "gl": "US"}}
+	body, _ := json.Marshal(args)
+	sep := "?"
+	if strings.Contains(endpoint, "?") {
+		sep = "&"
+	}
+	req, _ := http.NewRequest("POST", "https://music.youtube.com/youtubei/v1/"+endpoint+sep+"prettyPrint=false", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", ua)
 	req.Header.Set("Origin", "https://music.youtube.com")
@@ -54,6 +67,11 @@ func ytmSearchRaw(query, filter string) ([]ytmItem, error) {
 	if err := json.NewDecoder(resp.Body).Decode(&root); err != nil {
 		return nil, err
 	}
+	return root, nil
+}
+
+// ytmListItems collects every list row (songs, albums, artists, playlists, album tracks)
+func ytmListItems(root any) []ytmItem {
 	var out []ytmItem
 	walk(root, func(m map[string]any) {
 		r, ok := m["musicResponsiveListItemRenderer"].(map[string]any)
@@ -67,6 +85,23 @@ func ytmSearchRaw(query, filter string) ([]ytmItem, error) {
 				it.sub = append(it.sub, p)
 			}
 		}
+		// the first artist link of the subtitle → artist page without an extra search
+		if len(cols) > 1 {
+			runs, _ := dig(cols[1], "musicResponsiveListItemFlexColumnRenderer", "text", "runs").([]any)
+			for _, run := range runs {
+				if id, _ := dig(run, "navigationEndpoint", "browseEndpoint", "browseId").(string); strings.HasPrefix(id, "UC") {
+					it.artistID = id
+					break
+				}
+			}
+		}
+		if fx, ok := r["fixedColumns"].([]any); ok && len(fx) > 0 {
+			runs, _ := dig(fx[0], "musicResponsiveListItemFixedColumnRenderer", "text", "runs").([]any)
+			for _, run := range runs {
+				s, _ := dig(run, "text").(string)
+				it.dur += s
+			}
+		}
 		it.videoID, _ = dig(r, "playlistItemData", "videoId").(string)
 		it.browseID, _ = dig(r, "navigationEndpoint", "browseEndpoint", "browseId").(string)
 		if th, ok := dig(r, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails").([]any); ok && len(th) > 0 {
@@ -76,7 +111,7 @@ func ytmSearchRaw(query, filter string) ([]ytmItem, error) {
 			out = append(out, it)
 		}
 	})
-	return out, nil
+	return out
 }
 
 // walk visits every JSON object in document order
@@ -153,10 +188,13 @@ func songTracks(items []ytmItem) []Track {
 		if it.videoID == "" {
 			continue
 		}
-		t := Track{Title: it.title, Source: "yt", URL: "https://www.youtube.com/watch?v=" + it.videoID, Cover: ytmThumb(it.thumb)}
+		t := Track{Title: it.title, Source: "yt", URL: "https://www.youtube.com/watch?v=" + it.videoID, Cover: ytmThumb(it.thumb), AID: it.artistID}
 		if len(it.sub) > 0 { // "artist • album • 3:44"
 			t.Artist = it.sub[0]
 			t.Duration = parseClock(it.sub[len(it.sub)-1])
+		}
+		if it.dur != "" {
+			t.Duration = parseClock(it.dur)
 		}
 		if t.Cover == "" {
 			t.Cover = ytThumb(it.videoID)
@@ -166,77 +204,97 @@ func songTracks(items []ytmItem) []Track {
 	return out
 }
 
-// SearchYTM: artists (2) + albums (3) on top, then songs
-func SearchYTM(query string) ([]Track, error) {
+// ytmSongPages: up to n songs (n < 0: two pages); more = token of the next page
+func ytmSongPages(query string, n int) (items []ytmItem, more string, err error) {
+	root, err := ytmCall("search", map[string]any{"query": query, "params": ytmFilter["songs"]})
+	if err != nil {
+		return nil, "", err
+	}
+	items, more = ytmListItems(root), ytmNext(root)
+	want := n
+	if n < 0 {
+		want = 40
+	}
+	for len(items) < want && more != "" {
+		var page []ytmItem
+		if page, more, err = ytmSongsMore(more); err != nil {
+			break
+		}
+		items = append(items, page...)
+	}
+	if n > 0 && len(items) > n {
+		items = items[:n]
+	}
+	return items, more, nil
+}
+
+// ytmSongsMore reads the next page of a song search
+func ytmSongsMore(token string) ([]ytmItem, string, error) {
+	t := url.QueryEscape(token)
+	root, err := ytmCall("search?ctoken="+t+"&continuation="+t+"&type=next", map[string]any{})
+	if err != nil {
+		return nil, "", err
+	}
+	return ytmListItems(root), ytmNext(root), nil
+}
+
+func ytmNext(root any) string {
+	tok := ""
+	walk(root, func(m map[string]any) {
+		if c, ok := dig(m, "nextContinuationData", "continuation").(string); ok && tok == "" {
+			tok = c
+		}
+	})
+	return tok
+}
+
+// SearchYTM: artists (2) + albums (3) + playlists (3) on top, then n songs
+// (n < 0 = "all": a first batch, the rest page by page through the returned token)
+func SearchYTM(query string, n int) ([]Track, string, error) {
 	var (
-		wg                     sync.WaitGroup
-		songs, albums, artists []ytmItem
-		errSongs               error
+		wg                                sync.WaitGroup
+		songs, albums, artists, playlists []ytmItem
+		errSongs                          error
+		more                              string
 	)
-	wg.Add(3)
-	go func() { defer wg.Done(); songs, errSongs = ytmSearchRaw(query, "songs") }()
+	wg.Add(4)
+	go func() { defer wg.Done(); songs, more, errSongs = ytmSongPages(query, n) }()
 	go func() { defer wg.Done(); albums, _ = ytmSearchRaw(query, "albums") }()
 	go func() { defer wg.Done(); artists, _ = ytmSearchRaw(query, "artists") }()
+	go func() { defer wg.Done(); playlists, _ = ytmSearchRaw(query, "playlists") }()
 	wg.Wait()
 	if errSongs != nil {
-		return nil, errSongs
+		return nil, "", errSongs
 	}
 	var out []Track
 	for i, it := range artists {
 		if i == 2 || it.browseID == "" {
 			break
 		}
-		out = append(out, Track{Kind: "artist", Title: it.title, URL: it.browseID, Source: "yt", Cover: ytmThumb(it.thumb)})
+		out = append(out, artistRow(it.title, it.browseID, it.thumb))
 	}
 	for i, it := range albums {
 		if i == 3 || it.browseID == "" {
 			break
 		}
-		t := Track{Kind: "album", Title: it.title, URL: "https://music.youtube.com/browse/" + it.browseID, Source: "yt", Cover: ytmThumb(it.thumb)}
+		t := albumRow(it.title, it.browseID, it.thumb, "")
 		if len(it.sub) > 1 { // "Album • Noize MC • 2025"
 			t.Artist = it.sub[1]
 		}
+		if len(it.sub) > 2 {
+			t.Info = it.sub[len(it.sub)-1]
+		}
 		out = append(out, t)
 	}
-	return append(out, songTracks(songs)...), nil
-}
-
-// openArtist: the artist's songs (YT Music song search, filtered to that artist)
-func openArtist(name string) ([]Track, error) {
-	ss, err := ytmSongs(name)
-	if err != nil {
-		return nil, err
-	}
-	low := strings.ToLower(name)
-	var mine []Track
-	for _, t := range ss {
-		if strings.Contains(strings.ToLower(t.Artist), low) {
-			mine = append(mine, t)
+	for i, it := range playlists {
+		if i == 3 || it.browseID == "" {
+			break
 		}
-	}
-	if len(mine) >= 3 {
-		return mine, nil
-	}
-	return ss, nil
-}
-
-// openAlbum: the album's tracks through yt-dlp
-func openAlbum(t Track) ([]Track, error) {
-	_, es, err := ytdlp(t.URL)
-	if err != nil {
-		return nil, err
-	}
-	var out []Track
-	for _, e := range es {
-		tr := entryToTrack(e, "yt")
-		if tr.Artist == "" {
-			tr.Artist = t.Artist
+		t := playlistRow(it.title, it.browseID, it.thumb)
+		if len(it.sub) > 0 { // "Author • 4.8M views"
+			t.Artist = it.sub[0]
 		}
-		tr.Cover = t.Cover // album art for every track
-		out = append(out, tr)
+		out = append(out, t)
 	}
-	if len(out) == 0 {
-		return nil, errors.New(T("emptyPl"))
-	}
-	return out, nil
+	return append(out, songTracks(songs)...), more, nil
 }

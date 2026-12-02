@@ -28,11 +28,14 @@ type searchMsg struct {
 	src    string
 	tracks []Track
 	err    error
+	more   string // YT Music: token of the next page ("all" mode)
+	asked  int    // how many tracks were asked for
 }
 type openMsg struct {
-	title  string
-	tracks []Track
+	list   *Playlist
 	err    error
+	play   bool      // album / playlist: start from the first track
+	parent *Playlist // shown "under" this list (Esc goes back to it)
 }
 type importMsg struct {
 	p   *Playlist
@@ -63,6 +66,7 @@ const (
 	inNewPl
 	inConfirm
 	inAddTo
+	inRename // renaming one of your playlists (double right click)
 )
 
 type model struct {
@@ -77,6 +81,12 @@ type model struct {
 	trCur, trOff int
 	search       *Playlist
 	searchSrc    string
+	back         []backEntry        // previously opened lists (Esc)
+	more         *moreState         // "all" search mode: the list that loads more on scroll
+	listArt      map[string]*Cover  // header pictures of opened lists (nil = loading)
+	karaoke      bool               // ` : vinyl + lyrics on the whole screen
+	anim         *animState         // start / exit animation in progress
+	lyr          map[string]*lyrics // lyrics by track (nil = loading)
 
 	queue     []Track
 	qIdx      int
@@ -98,11 +108,14 @@ type model struct {
 
 	cover    *Cover
 	coverKey string
+	fadeFrom Theme     // adapted theme: colors fade from this palette…
+	fadeAt   time.Time // …since this moment (zero = no fade)
 	angle    float64
 	spin     float64
 	artMode  int
 	last     time.Time
-	eq       [12]float64
+	eq       [eqBars]float64
+	bt       beatState
 
 	input    inputKind
 	buf      string
@@ -130,7 +143,7 @@ type model struct {
 
 func newModel(cfg *Config, lib *Library) *model {
 	return &model{cfg: cfg, lib: lib, vol: cfg.Volume, searchSrc: defaultSource(cfg), cover: defaultCover(),
-		last: time.Now(), resolved: map[string]resolved{}, nextIdx: -1}
+		last: time.Now(), resolved: map[string]resolved{}, nextIdx: -1, listArt: map[string]*Cover{}, lyr: map[string]*lyrics{}, repeat: cfg.Repeat % 4, artMode: cfg.ArtMode % 2}
 }
 
 func tick() tea.Cmd {
@@ -202,9 +215,11 @@ func (m *model) start() tea.Cmd {
 	if r, ok := m.resolved[trackKey(t)]; ok && time.Since(r.at) < 2*time.Hour {
 		u, m.usedPrefetch = r.url, true
 	}
+	m.player.SetTitle(t.Display())
 	m.player.Load(u)
 	m.playing, m.paused, m.buffering, m.loading = true, false, true, true
 	m.pos, m.dur = 0, float64(t.Duration)
+	m.chainWave()
 	return tea.Batch(m.loadCover(t), m.prefetchNext(), m.waveRefill())
 }
 
@@ -222,6 +237,8 @@ func (m *model) prefetchNext() tea.Cmd {
 		}
 	case m.qIdx+1 < len(m.queue):
 		m.nextIdx = m.qIdx + 1
+	case m.repeat == 3: // the wave adds what comes next
+		return nil
 	default:
 		m.nextIdx = 0
 	}
@@ -248,6 +265,7 @@ func (m *model) loadCover(t Track) tea.Cmd {
 	needFix := t.SpID != "" || (t.Source == "sc" && t.Cover == "")
 	if t.Cover == "" && !needFix {
 		m.cover = defaultCover()
+		m.coverChanged()
 		return nil
 	}
 	return func() tea.Msg {
@@ -264,7 +282,7 @@ func (m *model) loadCover(t Track) tea.Cmd {
 		if err != nil {
 			return coverMsg{key: key, c: defaultCover()}
 		}
-		return coverMsg{key, u, c, fixed}
+		return coverMsg{key: key, url: u, c: c, fixed: fixed}
 	}
 }
 
@@ -302,6 +320,10 @@ func (m *model) next(auto bool) tea.Cmd {
 		m.qIdx++
 	} else if m.repeat == 1 || !auto {
 		m.qIdx = 0
+	} else if m.repeat == 3 && m.wv.on && m.wv.loading {
+		m.setStatus(okMsg(T("waveWait")))
+		m.wv.resume = true // waveMsg starts the first new track
+		return nil
 	} else {
 		m.playing = false
 		m.setStatus(G.Stop + " " + T("queueEnd"))
@@ -352,20 +374,19 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.spin += (target - m.spin) * math.Min(1, dt*2.5)
 		m.angle = math.Mod(m.angle+m.spin*dt, 2*math.Pi)
-		active := m.playing && !m.paused && !m.buffering
-		for i := range m.eq {
-			goal := 0.0
-			if active {
-				goal = 0.25 + 0.75*math.Abs(math.Sin(float64(now.UnixMilli())/(180+float64(i)*37)+float64(i)*1.7))*rand.Float64()
-			}
-			m.eq[i] += (goal - m.eq[i]) * 0.45
-		}
-		return m, tick()
+		m.adaptTick(now)
+		m.eqTick(now)
+		return m, tea.Batch(tick(), m.maybeMore(), m.listArtCmd(), m.lyricsCmd(), m.animTick())
+	case evLevel:
+		m.onLevel(msg)
+	case evMedia:
+		return m.onMedia(msg)
 	case statusMsg:
 		m.busy = sanitize(string(msg))
 	case coverMsg:
 		if msg.key == m.coverKey {
 			m.cover = msg.c
+			m.coverChanged()
 		}
 		if msg.fixed {
 			m.fixCover(msg.key, msg.url)
@@ -439,6 +460,14 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		wasEnd := m.nextIdx < 0
 		m.waveAdd(msg.tracks)
+		if m.wv.resume {
+			m.wv.resume = false
+			if m.qIdx+1 < len(m.queue) {
+				m.history = append(m.history, m.qIdx)
+				m.qIdx++
+				return m, m.start()
+			}
+		}
 		m.setStatus(okMsg(Tf("waveOn", len(m.queue)-m.qIdx-1)))
 		if wasEnd || len(m.queue)-m.qIdx-1 <= waveLowWater {
 			return m, tea.Batch(m.prefetchNext(), m.waveRefill())
@@ -450,9 +479,16 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.setStatus(errMsg(msg.err.Error()))
 			break
 		}
-		m.search = &Playlist{Name: msg.title, Tracks: msg.tracks}
-		m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
-		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
+		if msg.parent != nil {
+			m.showList(msg.parent)
+		}
+		m.showList(msg.list)
+		if msg.play {
+			cmd := m.playFrom(m.search, 0)
+			m.setStatus(okMsg(Tf("playingList", msg.list.Name, len(msg.list.Tracks))))
+			return m, cmd
+		}
+		m.setStatus(okMsg(Tf("found", len(msg.list.Tracks))))
 	case searchMsg:
 		defer debug.FreeOSMemory() // search responses are big JSON documents; return that memory to the OS
 		m.busy = ""
@@ -464,9 +500,18 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.cfg.ShowJunk && msg.src != "lib" {
 			msg.tracks = cleanResults(msg.tracks)
 		}
-		m.search = &Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks}
-		m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
+		m.showList(&Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks})
+		m.more = nil
+		if searchLimit(m.cfg) < 0 && (msg.more != "" || (msg.src != "ytm" && len(msg.tracks) >= msg.asked*3/4)) {
+			m.more = &moreState{list: m.search, src: msg.src, q: msg.q, token: msg.more, n: msg.asked}
+		}
 		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
+	case lyricsMsg:
+		m.lyr[msg.key] = msg.l
+	case listArtMsg:
+		m.listArt[msg.url] = msg.c
+	case moreMsg:
+		m.addMore(msg)
 	case importMsg:
 		defer debug.FreeOSMemory()
 		m.busy = ""
@@ -518,7 +563,7 @@ func (m *model) addZone(x, y, w, h int, id string, v int, act string) {
 }
 
 func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
-	if e.Action != tea.MouseActionPress {
+	if e.Action != tea.MouseActionPress || m.anim != nil {
 		return m, nil
 	}
 	if m.help {
@@ -586,7 +631,13 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if dbl {
 			m.focus = 1
 		}
+		if right {
+			m.rightOnPlaylist(z.v) // twice → rename
+		}
 	case "tr":
+		if pl := m.curList(); pl != nil && z.v < len(pl.Tracks) && pl.Tracks[z.v].Kind == "head" {
+			return m, nil
+		}
 		m.focus, m.trCur = 1, z.v
 		switch {
 		case right:
@@ -608,7 +659,11 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		frac := float64(e.X-z.x0+1) / float64(z.x1-z.x0)
 		m.setVol(int(frac*40+0.5) * 5)
 	case "cover":
-		m.artMode ^= 1
+		m.toggleArt()
+	case "artist":
+		if np := m.nowPlaying(); np != nil {
+			return m, m.artistPage(*np)
+		}
 	case "btn":
 		// footer/player buttons behave like their keys; an open text prompt is closed first
 		if m.input != inNone && m.input != inConfirm && z.act != "tab" && !strings.HasPrefix(z.act, "src:") {
@@ -634,6 +689,14 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if s == "ctrl+c" {
 		return m, tea.Quit
 	}
+	if m.anim != nil { // any key skips an animation (the exit one quits at once)
+		closing := m.anim.closing
+		m.anim = nil
+		if closing {
+			return m, tea.Quit
+		}
+		return m, nil
+	}
 	if m.input != inNone {
 		return m.keyInput(k)
 	}
@@ -642,6 +705,14 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.help {
 		m.help = false
+		return m, nil
+	}
+	if m.karaoke && (s == "up" || s == "down") { // karaoke: ↑ / ↓ = size of the lyrics
+		if s == "up" {
+			m.stepLyrSize(1)
+		} else {
+			m.stepLyrSize(-1)
+		}
 		return m, nil
 	}
 	pl := m.curList()
@@ -668,10 +739,19 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case "enter":
 		if m.focus == 0 {
 			m.focus, m.trCur, m.trOff = 1, 0, 0
+			m.move(0)
 		} else if pl != nil {
 			return m, m.playFrom(pl, m.trCur)
 		}
 		return m, nil
+	case "esc", "backspace": // back to the previously opened list (artist → album → …)
+		if s == "esc" && m.karaoke {
+			m.karaoke = false
+			return m, nil
+		}
+		if keymap[s] == "" && m.goBack() {
+			return m, nil
+		}
 	}
 	n := normKey(s) // Cyrillic layout → same physical key
 	if act := keymap[n]; act != "" {
@@ -696,7 +776,7 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 	pl := m.curList()
 	switch act {
 	case "quit":
-		return m, tea.Quit
+		return m, m.quit()
 	case "help":
 		m.help, m.settings = true, false
 	case "settings":
@@ -729,9 +809,21 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 	case "shuffle":
 		m.shuffle = !m.shuffle
 	case "repeat":
-		m.repeat = (m.repeat + 1) % 3
+		m.repeat = (m.repeat + 1) % 4
+		m.cfg.Repeat = m.repeat
+		m.cfg.Save()
+		m.setStatus(okMsg(T([]string{"rep0", "rep1", "rep2", "rep3"}[m.repeat])))
+		if m.repeat != 3 && m.wv.on && m.wv.chained { // that wave came from this mode
+			m.wv.on = false
+		}
+		m.chainWave()
+		return m, tea.Batch(m.prefetchNext(), m.waveRefill())
 	case "art":
-		m.artMode ^= 1
+		m.toggleArt()
+	case "artist":
+		return m, m.artistOfTrack()
+	case "karaoke":
+		m.toggleKaraoke()
 	case "theme":
 		applyTheme(nextTheme())
 		m.cfg.Theme = th.Name
@@ -744,6 +836,9 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 	case "newPl":
 		m.input, m.buf = inNewPl, ""
 	case "like":
+		if m.likePressed() { // ♥ twice on an opened album / playlist → saved to your playlists
+			break
+		}
 		// in the wave ♥ means "the playing track" and steers the wave towards it
 		if np := m.nowPlaying(); np != nil && (m.wv.on || m.selTrack() == nil) {
 			m.addTo(m.lib.Playlists[0], *np)
@@ -850,7 +945,24 @@ func (m *model) move(d int) {
 	if pl == nil {
 		return
 	}
-	m.trCur = max(0, min(len(pl.Tracks)-1, m.trCur+d))
+	n := len(pl.Tracks)
+	m.trCur = max(0, min(n-1, m.trCur+d))
+	// section titles of an artist page are not selectable: step over them
+	step := 1
+	if d < 0 {
+		step = -1
+	}
+	for try := 0; try < 2 && n > 0; try++ {
+		i := m.trCur
+		for i >= 0 && i < n && pl.Tracks[i].Kind == "head" {
+			i += step
+		}
+		if i >= 0 && i < n {
+			m.trCur = i
+			return
+		}
+		step = -step
+	}
 }
 
 func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
@@ -911,21 +1023,7 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.cfg.Save()
 			}
 			m.busy = Tf("searching", sanitize(q))
-			return m, func() tea.Msg {
-				var ts []Track
-				var err error
-				switch src {
-				case "sc":
-					ts, err = SearchSoundCloud(cfg, q)
-				case "yt":
-					ts, err = SearchYouTube(cfg, q)
-				default: // ytm, with plain YouTube as a fallback
-					if ts, err = SearchYTM(q); err != nil || len(ts) == 0 {
-						ts, err = SearchYouTube(cfg, q)
-					}
-				}
-				return searchMsg{q, src, ts, err}
-			}
+			return m, func() tea.Msg { return runSearch(cfg, src, q) }
 		case inImport:
 			cfg := m.cfg
 			m.busy = T("importing")
@@ -938,6 +1036,8 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.lib.Save()
 			m.plCur, m.focus = len(m.lists())-1, 0
 			m.setStatus(okMsg(Tf("created", q)))
+		case inRename:
+			m.finishRename(q)
 		}
 	case tea.KeyRunes, tea.KeySpace:
 		m.buf += string(k.Runes)
@@ -962,20 +1062,22 @@ func (m *model) View() string {
 	m.leftW = min(56, max(34, W*2/5))
 	rightW := W - m.leftW
 
-	left := m.viewNow(m.leftW, bodyH)
-	var right string
-	if m.settings {
+	var body string
+	switch {
+	case m.karaoke && !m.settings && !m.help:
+		body = m.viewKaraoke(W, bodyH)
+		m.leftW, m.plW = W, 0 // the wheel anywhere = volume
+	case m.settings:
 		m.plW = rightW
-		right = m.viewSettings(m.leftW, rightW, bodyH)
-	} else if m.help {
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), m.viewSettings(m.leftW, rightW, bodyH))
+	case m.help:
 		m.plW = rightW
-		right = box("HELP", m.helpLines(rightW-2), rightW, bodyH, true)
-	} else {
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), box("HELP", m.helpLines(rightW-2), rightW, bodyH, true))
+	default:
 		m.plW = min(32, max(20, rightW/3))
-		right = lipgloss.JoinHorizontal(lipgloss.Top,
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH),
 			m.viewPlaylists(m.leftW, m.plW, bodyH), m.viewTracks(m.leftW+m.plW, rightW-m.plW, bodyH))
 	}
-	body := lipgloss.JoinHorizontal(lipgloss.Top, left, right)
 	out := m.viewHeader(W) + "\n" + body + "\n" + m.viewFooter(W)
 
 	// hard guarantee: never wider or taller than the window, so nothing scrolls away
@@ -987,6 +1089,9 @@ func (m *model) View() string {
 		if lipgloss.Width(l) > W {
 			lines[i] = trunc2(l, W)
 		}
+	}
+	if m.anim != nil {
+		return m.viewAnim(strings.Join(lines, "\n"), W)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -1034,7 +1139,11 @@ func (b *lineB) add(s string) int {
 func (m *model) viewNow(w, h int) string {
 	const bx, by = 0, 2 // box content origin on screen: x = bx+1, row i → y = by+i
 	iw := w - 2
-	ch := max(4, min((iw-2)/2, h-12))
+	free := 12 // lines under the cover
+	if m.liveEQ() {
+		free++ // the equalizer is two rows high
+	}
+	ch := max(4, min((iw-2)/2, h-free))
 	cw := ch * 2
 	art := m.cover.Render(m.angle, cw, ch, m.artMode)
 	padL := max(0, (iw-cw)/2)
@@ -1049,9 +1158,11 @@ func (m *model) viewNow(w, h int) string {
 	if t != nil {
 		title, artist, src = t.Title, t.Artist, srcTag(t.Source)
 	}
-	lines = append(lines, "",
-		" "+stBold.Inherit(stA).Render(trunc(title, iw-2)),
-		" "+stB.Render(trunc(artist, iw-6))+" "+src)
+	lines = append(lines, "", " "+stBold.Inherit(stA).Render(trunc(title, iw-2)))
+	if t != nil && t.Artist != "" { // click the artist → artist page
+		m.addZone(bx+2, by+len(lines), max(1, runewidth.StringWidth(trunc(artist, iw-6))), 1, "artist", 0, "")
+	}
+	lines = append(lines, " "+stB.Render(trunc(artist, iw-6))+" "+src)
 
 	// progress (click to seek)
 	tpos := fmtDur(m.pos)
@@ -1078,7 +1189,17 @@ func (m *model) viewNow(w, h int) string {
 	case m.paused:
 		state = stB.Render(G.Pause + " PAUSE")
 	}
-	lines = append(lines, " "+pad(state, 10)+m.viewEQ())
+	orbAt := -1 // Pulsar: first of the rows it shares with the state, buttons and volume
+	if eqMode(m.cfg) == eqOrb && iw >= orbMinIW {
+		orbAt = len(lines)
+		lines = append(lines, "", " "+state)
+	} else {
+		eqTop, eqBot := m.viewEQ(iw - 12)
+		if eqTop != "" {
+			lines = append(lines, " "+pad("", 10)+eqTop)
+		}
+		lines = append(lines, " "+pad(state, 10)+eqBot)
+	}
 
 	// transport buttons (clickable)
 	var cb *lineB
@@ -1118,7 +1239,7 @@ func (m *model) viewNow(w, h int) string {
 	cb.add(" ")
 	btn(G.Wave+" WAVE", "wave", m.wv.on)
 	btn(G.Shuf+" SHUF", "shuffle", m.shuffle)
-	btn([]string{G.Rep + " OFF", G.Rep + " ALL", G.Rep + " ONE"}[m.repeat], "repeat", m.repeat > 0)
+	btn([]string{G.Rep + " OFF", G.Rep + " ALL", G.Rep + " ONE", G.Wave + " SIM"}[m.repeat], "repeat", m.repeat > 0)
 	lines = append(lines, cb.sb.String())
 
 	// volume (click / wheel)
@@ -1129,7 +1250,6 @@ func (m *model) viewNow(w, h int) string {
 	vbld.add(stText.Render(fmt.Sprintf(" %3d", m.vol)))
 	m.addZone(bx+1+vx, by+len(lines), 10, 1, "vol", 0, "")
 	lines = append(lines, vbld.sb.String())
-
 	switch {
 	case m.wv.on:
 		info := fmt.Sprintf("%s WAVE · +%d", G.Wave, len(m.queue)-m.qIdx-1)
@@ -1139,18 +1259,13 @@ func (m *model) viewNow(w, h int) string {
 		lines = append(lines, " "+stA.Render(trunc(info, iw-2)))
 	case m.qName != "":
 		lines = append(lines, " "+stDim.Render(trunc(fmt.Sprintf("%s %s  %d/%d", G.Note, m.qName, m.qIdx+1, len(m.queue)), iw-2)))
+	case orbAt >= 0:
+		lines = append(lines, "") // the Pulsar uses this row too
+	}
+	if orbAt >= 0 {
+		m.placeOrb(lines[orbAt:], iw)
 	}
 	return box("NOW PLAYING", lines, w, h, false)
-}
-
-func (m *model) viewEQ() string {
-	var sb strings.Builder
-	for i, v := range m.eq {
-		c := G.EQ[min(len(G.EQ)-1, int(v*float64(len(G.EQ))))]
-		col := lerp3(th.C, th.A, float64(i)/11)
-		sb.WriteString(grad(string(c), col, col) + " ")
-	}
-	return sb.String()
 }
 
 func lerp3(a, b [3]float64, t float64) [3]float64 {
@@ -1220,21 +1335,34 @@ func (m *model) viewTracks(bx, w, h int) string {
 		return box("TRACKS", nil, w, h, m.focus == 1)
 	}
 	title := strings.ToUpper(pl.Name)
-	rows := h - 2
+	head := m.viewListHead(pl, iw, h)
+	rows := h - 2 - len(head)
 	if len(pl.Tracks) == 0 {
 		return box(title, []string{"", stDim.Render(T("empty1")), stDim.Render(T("empty2")), stDim.Render(T("empty3"))}, w, h, m.focus == 1)
 	}
 	m.trOff = scroll(m.trCur, m.trOff, rows)
 	np := m.nowPlaying()
-	var lines []string
-	for i := m.trOff; i < len(pl.Tracks) && len(lines) < rows; i++ {
+	lines := head
+	heads := 0 // section titles above: rows are numbered without them
+	for _, t := range pl.Tracks[:min(m.trOff, len(pl.Tracks))] {
+		if t.Kind == "head" {
+			heads++
+		}
+	}
+	for i := m.trOff; i < len(pl.Tracks) && len(lines)-len(head) < rows; i++ {
 		t := pl.Tracks[i]
+		if t.Kind == "head" { // section title of an artist page
+			heads++
+			h := " " + G.Dia + " " + strings.ToUpper(t.Title) + " "
+			lines = append(lines, stA.Bold(true).Render(h)+stDeep(strings.Repeat(G.H, max(0, iw-lipgloss.Width(h)))))
+			continue
+		}
 		playing := np != nil && trackKey(*np) == trackKey(t) && m.qName == pl.Name
 		mark := "  "
 		if playing {
 			mark = G.Note + " "
 		}
-		num := fmt.Sprintf("%02d ", i+1)
+		num := fmt.Sprintf("%02d ", i+1-heads)
 		dur := ""
 		if t.Duration > 0 {
 			dur = fmtDurShort(t.Duration)
@@ -1244,8 +1372,17 @@ func (m *model) viewTracks(bx, w, h int) string {
 		switch {
 		case t.Kind == "artist":
 			name += " · " + T("kindArtist")
+		case t.Kind == "album" && t.Info != "" && strings.HasSuffix(pl.Name, " · "+T("kindArtist")):
+			name += " · " + t.Info // on the artist page the artist is obvious
 		case t.Kind == "album" && t.Artist != "":
 			name += " · " + T("kindAlbum") + " · " + t.Artist
+			if t.Info != "" {
+				name += " · " + t.Info
+			}
+		case t.Kind == "playlist" && t.Artist != "":
+			name += " · " + T("kindPlaylist") + " · " + t.Artist
+		case t.Kind == "playlist":
+			name += " · " + T("kindPlaylist")
 		case t.Artist != "":
 			name += " · " + t.Artist
 		}
@@ -1297,6 +1434,8 @@ func (m *model) viewFooter(W int) string {
 		b.add(stA.Render(" "+T("fImport")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fImportHint")))
 	case inNewPl:
 		b.add(stA.Render(" "+T("fNewPl")+" ") + stText.Render(sanitize(m.buf)) + cur)
+	case inRename:
+		b.add(stA.Render(" "+T("fRename")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fRenameHint")))
 	case inConfirm:
 		b.add(stB.Render(" " + G.Err + " " + m.buf + "  "))
 		chip(T("yes"), "y", true)
@@ -1331,14 +1470,16 @@ func (m *model) viewFooter(W int) string {
 
 func (m *model) helpLines(w int) []string {
 	out := []string{""}
-	for i, l := range []string{T("h.mouse1"), T("h.mouse2"), T("h.mouse3"), T("h.mouse4")} {
+	for i, l := range []string{T("h.mouse1"), T("h.mouse2"), T("h.mouse3"), T("h.mouse4"), T("h.mouse5"), T("h.mouse6")} {
 		head := ""
 		if i == 0 {
 			head = T("h.mouse")
 		}
 		out = append(out, "  "+stA.Render(pad(head, 10))+stText.Render(l))
 	}
-	out = append(out, "  "+stA.Render(pad("↑↓ Enter", 10))+stText.Render(T("h.nav")+" · "+T("h.enter")), "")
+	out = append(out, "  "+stA.Render(pad("↑↓ Enter", 10))+stText.Render(T("h.nav")+" · "+T("h.enter")),
+		"  "+stA.Render(pad("Esc", 10))+stText.Render(T("h.back")),
+		"  "+stA.Render(pad(keyShort("like")+" "+keyShort("like"), 10))+stText.Render(T("h.saveList")), "")
 	// every rebindable action with its current key, in two columns
 	colW := max(24, (w-4)/2)
 	for i := 0; i < len(actions); i += 2 {

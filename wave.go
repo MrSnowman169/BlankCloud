@@ -36,6 +36,8 @@ type waveState struct {
 	skips   map[string]int // artist → quick skips
 	seeds   []Track        // preferred next seeds (liked during the wave, playlist tracks)
 	done    []Track        // listened to the end
+	chained bool           // started by the repeat mode "SIM" when the queue ran out
+	resume  bool           // the queue already ended: start the first track of the next batch
 }
 
 var ytIDRe = regexp.MustCompile(`(?:v=|youtu\.be/|/shorts/)([A-Za-z0-9_-]{11})`)
@@ -114,7 +116,7 @@ func (m *model) toggleWave() tea.Cmd {
 	}
 	pl := m.curList()
 	// 2) a track is selected → play it and wave from it
-	if t := m.selTrack(); t != nil {
+	if t := m.selTrack(); t != nil && t.Kind == "" {
 		seed := *t
 		m.queue, m.qIdx, m.history, m.qName = []Track{seed}, 0, nil, "WAVE"
 		m.wv.seen[waveKey(seed)] = true
@@ -123,7 +125,17 @@ func (m *model) toggleWave() tea.Cmd {
 	}
 	// 3) a playlist is selected → random track from it, other tracks become seeds
 	if pl != nil && len(pl.Tracks) > 0 {
-		ts := append([]Track(nil), pl.Tracks...)
+		var ts []Track
+		for _, t := range pl.Tracks {
+			if t.Kind == "" {
+				ts = append(ts, t)
+			}
+		}
+		if len(ts) == 0 {
+			m.wv.on = false
+			m.setStatus(T("waveNothing"))
+			return nil
+		}
 		rand.Shuffle(len(ts), func(i, j int) { ts[i], ts[j] = ts[j], ts[i] })
 		for _, t := range ts {
 			m.wv.seen[waveKey(t)] = true // the wave brings NEW music, not the playlist again
@@ -230,4 +242,20 @@ func (m *model) waveLiked(t Track) {
 	if m.wv.on {
 		m.wv.seeds = append([]Track{t}, m.wv.seeds...)
 	}
+}
+
+// chainWave: repeat mode "SIM" — when the album / playlist is about to end, it goes on
+// as a wave of that list: similar tracks, seeded by the list itself, without the list again
+func (m *model) chainWave() {
+	if m.repeat != 3 || m.wv.on || m.shuffle || len(m.queue) == 0 || len(m.queue)-m.qIdx-1 > waveLowWater {
+		return
+	}
+	m.wv = waveState{on: true, chained: true, seen: map[string]bool{}, skips: map[string]int{}}
+	ts := append([]Track(nil), m.queue...)
+	for _, t := range ts {
+		m.wv.seen[waveKey(t)] = true
+	}
+	rand.Shuffle(len(ts), func(i, j int) { ts[i], ts[j] = ts[j], ts[i] })
+	m.wv.seeds = ts[:min(len(ts), 20)]
+	m.setStatus(okMsg(Tf("waveChain", m.qName)))
 }

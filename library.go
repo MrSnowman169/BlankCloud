@@ -19,7 +19,9 @@ type Track struct {
 	Cover    string `json:"c,omitempty"`
 	Source   string `json:"s,omitempty"`  // yt | sc | sp
 	SpID     string `json:"sp,omitempty"` // spotify track id whose album art is not fetched yet
-	Kind     string `json:"k,omitempty"`  // "" track · "artist" · "album" (search results that open a list)
+	Kind     string `json:"k,omitempty"`  // "" track · "artist" · "album" · "playlist" (rows that open a list) · "head" (section title)
+	AID      string `json:"ai,omitempty"` // YouTube Music artist id (UC…) → artist page without a search
+	Info     string `json:"-"`            // extra text of album / playlist rows: year, "EP · 2025"
 }
 
 func (t Track) Display() string {
@@ -45,6 +47,10 @@ type Playlist struct {
 	Name   string  `json:"name"`
 	Origin string  `json:"origin,omitempty"`
 	Tracks []Track `json:"tracks"`
+	// header of an opened artist / album / playlist (not saved)
+	Cover string `json:"-"` // avatar / cover url
+	Info  string `json:"-"` // "1.1M subscribers", "Album · 2025 · 16 songs"
+	Kind  string `json:"-"` // artist | album | playlist
 }
 
 type Library struct {
