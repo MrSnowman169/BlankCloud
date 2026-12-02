@@ -10,7 +10,9 @@
 
 **A terminal music player in Y2K Digital style.**
 No ads, no browser, ~25 MB of RAM.
+
 Your music. Your terminal. Your performance.
+
 
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
