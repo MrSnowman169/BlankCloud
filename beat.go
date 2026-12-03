@@ -73,6 +73,9 @@ func (m *model) liveEQ() bool { return eqMode(m.cfg) != eqClassic }
 
 // eqTick moves the bars toward their goals; also asks mpv for the next level
 func (m *model) eqTick(now time.Time) {
+	if lowPerfOn {
+		return // the visualizer stays where it is
+	}
 	active := m.playing && !m.paused && !m.buffering
 	live := m.liveEQ() && active && time.Since(m.bt.at) < 600*time.Millisecond
 	if m.liveEQ() && active && m.player != nil {

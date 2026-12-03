@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%201.00-A6F0C8?style=for-the-badge" alt="🆕 New in 1.00"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%201.01-A6F0C8?style=for-the-badge" alt="🆕 New in 1.01"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -30,6 +30,7 @@ Your music. Your terminal. Your performance.
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20Mouse-A6F0C8?style=for-the-badge" alt="🖱 Mouse"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20Themes-FFB48C?style=for-the-badge" alt="🎨 Themes"></a>
 <a href="#settings"><img src="https://img.shields.io/badge/%E2%9A%99%20Settings-FF8FB1?style=for-the-badge" alt="⚙ Settings"></a>
+<a href="#discord"><img src="https://img.shields.io/badge/%F0%9F%8E%AE%20Discord-C6B4FF?style=for-the-badge" alt="🎮 Discord"></a>
 <a href="#updates"><img src="https://img.shields.io/badge/%F0%9F%94%84%20Updates-A6F0C8?style=for-the-badge" alt="🔄 Updates"></a>
 <a href="#languages"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20Languages-8FD3FF?style=for-the-badge" alt="🌐 Languages"></a>
 <a href="#keys"><img src="https://img.shields.io/badge/%E2%8C%A8%20Keys-C6B4FF?style=for-the-badge" alt="⌨ Keys"></a>
@@ -46,12 +47,12 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v1.00
+### 🆕 New in v1.01
 
-- 🔄 **[Automatic updates](#updates)**: the newest release is downloaded from GitHub in the background, checked and installed. Restart the player to run it. Turn it off in **Settings**, or check right now with `blankcloud --update`.
-- 💾 **Playlists survive** updates and reinstalls: they live in your user profile, not in the program folder.
-- 🗑 **Uninstall with a choice**: `blankcloud --uninstall` asks whether to delete your playlists and settings too (`--purge` deletes them without asking).
-- 🔢 **New version numbers**: `1.00`, where the first number is the main version and the last two are the update number (`1.01`, `1.02`…).
+- 🎮 **Discord status is on by default**, with a random line for each track (ten of them, in your interface language) and a button to this project. Switch off the activity or only the phrases in **Settings → Discord**.
+- 🐢 **Low-perf mode** (**Settings**, off by default): no animations at all. The cover stays still, colors don't fade, there is no greeting or farewell, the visualizer freezes, and the screen redraws less often.
+- 🔄 Automatic updates (from 1.00) stay: the player checks GitHub at start and installs new versions by itself; switch that off in **Settings**.
+- 🔢 **Version numbers**: `1.01`, where the first number is the main version and the last two are the update number.
 
 <p align="center"><img src="docs/greeting.gif" alt="The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights" width="900"><br><sub>The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights</sub></p>
 
@@ -108,6 +109,12 @@ go build -trimpath -ldflags "-s -w" -o blankcloud .
 ```
 
 Requires Go 1.27+.
+
+<a name="discord"></a>
+
+### 🎮 Discord
+
+Shows what you listen to in Discord: **Listening to BlankCloud** with the cover, the title, the artist and the elapsed time. It is **on by default**. In **Settings** (`Z` → *Discord*) you can switch off the activity itself, or only the random phrases. Each track gets a random line from a list of ten, shown as the tooltip on the cover. The button under the status links to this project. The Discord desktop app must be running. The status follows track changes, pause and seek, and clears when you stop or quit.
 
 <a name="updates"></a>
 
@@ -267,6 +274,8 @@ Every change applies live and is saved right away:
 - **visualizer**: **Pulsar** (round, default) / bars to the beat / classic bars;
 - **search results shown**: 10 / 20 / **30** / 40 / all (the list loads more while you scroll);
 - **start and exit animations** (three of each, picked at random, 1–2 s; any key skips) — each can be switched off;
+- **Discord**: activity and phrases on / off ([Discord](#discord));
+- **low-perf** mode: no animations at all, for slow terminals ([Settings](#settings));
 - **auto-update** on / off ([Updates](#updates));
 - **language**;
 - **every key can be rebound**: Enter on an action, then press the new key. A taken key swaps with the other action; bindings work on the Cyrillic layout too. "Reset keys" brings the defaults back.
@@ -359,6 +368,10 @@ Everything the settings screen changes is stored in `config.json`, so it can als
   "eq_mode": "orb",
   "no_intro": false,
   "no_outro": false,
+  "no_auto_update": false,
+  "discord_off": false,
+  "discord_no_phrases": false,
+  "low_perf": false,
   "karaoke_size": 3,
   "keys": { "wave": "v", "next": "right", "seekFwd": "." }
 }

@@ -182,6 +182,9 @@ func kindTag(t Track) string {
 var spinSpeeds = []float64{0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 7.5, 10}
 
 func spinSpeed(cfg *Config) float64 {
+	if cfg.LowPerf {
+		return 0 // the cover stays still
+	}
 	if cfg.SpinSpeed <= 0 {
 		return 1
 	}

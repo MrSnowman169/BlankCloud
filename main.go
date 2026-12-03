@@ -59,13 +59,15 @@ func main() {
 
 	lib := loadLibrary()
 	m := newModel(cfg, lib)
-	if !cfg.NoIntro {
+	lowPerfOn = cfg.LowPerf
+	if !cfg.NoIntro && !cfg.LowPerf {
 		m.anim = newAnim(false)
 	}
 	// own signal handling: closing the window (X) plays a short farewell first
 	prog = tea.NewProgram(app{m}, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithoutSignalHandler())
 	watchClose()
 	cleanupUpdate() // the file the last update left behind
+	startPresence() // Discord status (only with a client ID and the option on)
 	if !cfg.NoAutoUpdate && AppVersion != "dev" {
 		go autoUpdate(func(s string) { prog.Send(statusMsg(s)) })
 	}
@@ -82,6 +84,7 @@ func main() {
 	if !windowClosing.Load() { // the closing window can't take messages any more (it would hang)
 		restoreIcon()
 	}
+	stopPresence()
 	pl.Close()
 	cfg.Save()
 	lib.Save()

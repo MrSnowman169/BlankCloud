@@ -147,7 +147,11 @@ func newModel(cfg *Config, lib *Library) *model {
 }
 
 func tick() tea.Cmd {
-	return tea.Tick(66*time.Millisecond, func(t time.Time) tea.Msg { return tickMsg(t) })
+	d := 66 * time.Millisecond
+	if lowPerfOn {
+		d = 250 * time.Millisecond // fewer redraws
+	}
+	return tea.Tick(d, func(t time.Time) tea.Msg { return tickMsg(t) })
 }
 
 func (m *model) Init() tea.Cmd { return tea.Batch(tick(), tea.SetWindowTitle(AppName)) }
@@ -366,6 +370,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		now := time.Time(msg)
 		dt := now.Sub(m.last).Seconds()
 		m.last = now
+		m.syncPresence()
 		target := 2 * math.Pi / 8 * spinSpeed(m.cfg) // one turn per 8s at ×1
 		if !m.playing {
 			target = 2 * math.Pi / 24 * spinSpeed(m.cfg)

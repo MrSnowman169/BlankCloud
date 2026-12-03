@@ -16,7 +16,7 @@ Your music. Your terminal. Your performance.
 [English](README.md) · **Русский** · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%201.00-A6F0C8?style=for-the-badge" alt="🆕 Новое в 1.00"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%201.01-A6F0C8?style=for-the-badge" alt="🆕 Новое в 1.01"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20%D0%9E%D0%B1%D0%BB%D0%BE%D0%B6%D0%BA%D0%B0%20%E2%86%92%20%D1%80%D0%B8%D1%81%D1%83%D0%BD%D0%BE%D0%BA-8FD3FF?style=for-the-badge" alt="✨ Обложка → рисунок"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20%D0%9F%D0%BE%D0%B8%D1%81%D0%BA-C6B4FF?style=for-the-badge" alt="🔎 Поиск"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20%D0%90%D1%80%D1%82%D0%B8%D1%81%D1%82%D1%8B%20%D0%B8%20%D0%B0%D0%BB%D1%8C%D0%B1%D0%BE%D0%BC%D1%8B-FF8FB1?style=for-the-badge" alt="🎤 Артисты и альбомы"></a>
@@ -29,6 +29,7 @@ Your music. Your terminal. Your performance.
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20%D0%9C%D1%8B%D1%88%D1%8C-A6F0C8?style=for-the-badge" alt="🖱 Мышь"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20%D0%A2%D0%B5%D0%BC%D1%8B-FFB48C?style=for-the-badge" alt="🎨 Темы"></a>
 <a href="#settings"><img src="https://img.shields.io/badge/%E2%9A%99%20%D0%9D%D0%B0%D1%81%D1%82%D1%80%D0%BE%D0%B9%D0%BA%D0%B8-FF8FB1?style=for-the-badge" alt="⚙ Настройки"></a>
+<a href="#discord"><img src="https://img.shields.io/badge/%F0%9F%8E%AE%20Discord-C6B4FF?style=for-the-badge" alt="🎮 Discord"></a>
 <a href="#updates"><img src="https://img.shields.io/badge/%F0%9F%94%84%20%D0%9E%D0%B1%D0%BD%D0%BE%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D1%8F-A6F0C8?style=for-the-badge" alt="🔄 Обновления"></a>
 <a href="#languages"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20%D0%AF%D0%B7%D1%8B%D0%BA%D0%B8-8FD3FF?style=for-the-badge" alt="🌐 Языки"></a>
 <a href="#keys"><img src="https://img.shields.io/badge/%E2%8C%A8%20%D0%9A%D0%BB%D0%B0%D0%B2%D0%B8%D1%88%D0%B8-C6B4FF?style=for-the-badge" alt="⌨ Клавиши"></a>
@@ -45,12 +46,12 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 Новое в v1.00
+### 🆕 Новое в v1.01
 
-- 🔄 **[Автообновление](#updates)**: новая версия с GitHub скачивается в фоне, проверяется и ставится. Чтобы она заработала, перезапусти плеер. Выключить можно в **Настройках**, проверить сейчас — `blankcloud --update`.
-- 💾 **Плейлисты сохраняются** при обновлениях и переустановке: они лежат в профиле пользователя, а не в папке программы.
-- 🗑 **Удаление с выбором**: `blankcloud --uninstall` спросит, удалять ли плейлисты и настройки (`--purge` удаляет без вопроса).
-- 🔢 **Новая нумерация**: `1.00`, где первая цифра — основная версия, а две последние — номер обновления (`1.01`, `1.02`…).
+- 🎮 **Статус в Discord включён по умолчанию**, на каждый трек выбирается случайная фраза (десять вариантов на языке интерфейса) и есть кнопка на проект. Выключить можно саму активность или только фразы в **Настройках → Discord**.
+- 🐢 **Режим low-perf** (**Настройки**, по умолчанию выключен): без анимаций совсем. Обложка стоит на месте, цвета не плавают, нет приветствия и прощания, эквалайзер замирает, экран перерисовывается реже.
+- 🔄 Автообновление (с 1.00) сохраняется: при запуске плеер сам проверяет GitHub и ставит новые версии, отключить можно в **Настройках**.
+- 🔢 **Нумерация версий**: `1.01`, где первая цифра — основная версия, а две последние — номер обновления.
 
 <p align="center"><img src="docs/greeting.gif" alt="Три приветствия: восход в стиле synthwave, логотип из падающих звёзд, северное сияние" width="900"><br><sub>Три приветствия: восход в стиле synthwave, логотип из падающих звёзд, северное сияние</sub></p>
 
@@ -107,6 +108,12 @@ go build -trimpath -ldflags "-s -w" -o blankcloud .
 ```
 
 Нужен Go 1.27+.
+
+<a name="discord"></a>
+
+### 🎮 Discord
+
+Показывает в Discord, что ты слушаешь: **«Слушает в BlankCloud»** с обложкой, названием, исполнителем и таймкодом. Включено **по умолчанию**. В **Настройках** (`Z` → *Discord*) можно выключить саму активность или только случайные фразы. На каждый трек выбирается случайная фраза из десяти (она всплывает подсказкой на обложке). Под статусом есть кнопка на репозиторий проекта. Должно быть запущено приложение Discord. Статус обновляется при смене трека, паузе и перемотке и очищается при остановке или выходе.
 
 <a name="updates"></a>
 
@@ -266,6 +273,8 @@ blankcloud        или        bcd
 - **визуализатор**: **Пульсар** (круглый, по умолчанию) / полоски под бит / старые полоски;
 - **сколько показывать в поиске**: 10 / 20 / **30** / 40 / все (список догружается при прокрутке);
 - **анимации запуска и выхода** (по три разных, выбираются случайно, 1–2 с; любая клавиша пропускает) — каждую можно выключить;
+- **Discord**: активность и фразы вкл / выкл ([Discord](#discord));
+- **режим low-perf**: без анимаций совсем, для слабых терминалов ([Настройки](#settings));
 - **автообновление** вкл / выкл ([Обновления](#updates));
 - **язык**;
 - **любую клавишу можно переназначить**: Enter на действии, потом новая клавиша. Если клавиша занята, действия меняются местами; работает и в кириллической раскладке. «Сбросить клавиши» возвращает стандартные.
@@ -358,6 +367,10 @@ blankcloud --version
   "eq_mode": "orb",
   "no_intro": false,
   "no_outro": false,
+  "no_auto_update": false,
+  "discord_off": false,
+  "discord_no_phrases": false,
+  "low_perf": false,
   "karaoke_size": 3,
   "keys": { "wave": "v", "next": "right", "seekFwd": "." }
 }

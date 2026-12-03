@@ -79,7 +79,7 @@ func (m *model) animTick() tea.Cmd {
 
 // quit: the farewell, or right away
 func (m *model) quit() tea.Cmd {
-	if m.cfg.NoOutro || m.w == 0 {
+	if m.cfg.NoOutro || m.cfg.LowPerf || m.w == 0 {
 		return tea.Quit
 	}
 	if m.anim != nil && m.anim.closing {
@@ -105,7 +105,7 @@ func (a app) View() string  { return a.m.View() }
 func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if _, ok := msg.(closeMsg); ok {
 		m := a.m
-		if m.cfg.NoOutro || m.w == 0 {
+		if m.cfg.NoOutro || m.cfg.LowPerf || m.w == 0 {
 			return a, tea.Quit
 		}
 		if m.anim == nil || !m.anim.closing {

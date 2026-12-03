@@ -68,6 +68,9 @@ func (m *model) coverChanged() {
 
 // adaptTick advances the color fade of the adapted theme
 func (m *model) adaptTick(now time.Time) {
+	if lowPerfOn {
+		return // no color fades
+	}
 	if m.fadeAt.IsZero() || th.Name != "adapted" {
 		return
 	}

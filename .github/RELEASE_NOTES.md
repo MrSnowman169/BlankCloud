@@ -1,10 +1,11 @@
-### What's new in v1.00 / Что нового / Що нового
+### What's new in v1.01 / Что нового / Що нового
 
-- 🔄 **Automatic updates**: at start-up BlankCloud downloads the newest release from GitHub, checks its SHA-256 and installs it; restart the player to run it. Turn it off in Settings (`Z` → Auto-update), or run `blankcloud --update` to install right now
-- 💾 **Playlists survive** updates and reinstalls (they live in your user profile)
-- 🗑 **Uninstall with a choice**: `blankcloud --uninstall` asks whether to delete playlists and settings too; `--uninstall --purge` deletes everything without asking
-- 🔢 **New version numbers**: `1.00` — the first number is the main version, the last two are the update number (`1.01`, `1.02`…)
-- Plus everything from v0.5.0: artist pages, karaoke, Pulsar, greetings, media keys, the adapted theme
+- 🎮 **Discord status is on by default**: "Listening to BlankCloud" with the cover, title, artist and timer, a random line for each track (ten, in your interface language) and a button to this project. Switch off the activity or only the phrases in Settings → Discord
+- 🐢 **Low-perf mode** (Settings, off by default): no animations at all: the cover stays still, no color fades, no greeting or farewell, the visualizer freezes, the screen redraws less often
+- 🔄 Automatic updates from 1.00 stay: the player checks GitHub at start and installs new versions by itself (switch off in Settings, or run `blankcloud --update`)
+- 🔢 Version numbers: `1.01` — the first number is the main version, the last two are the update number
+
+- Plus v1.00: automatic updates, playlists kept on uninstall (`--uninstall --purge` removes them), artist pages, karaoke, Pulsar, greetings, media keys, the adapted theme
 
 ### Install / Встановлення / Установка
 
