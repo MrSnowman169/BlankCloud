@@ -26,18 +26,19 @@ type Config struct {
 	Theme              string            `json:"theme,omitempty"`
 	Lang               string            `json:"lang,omitempty"`
 	Custom             CustomTheme       `json:"custom_theme,omitempty"`
-	Keys               map[string]string `json:"keys,omitempty"`          // action → key, only the changed ones
-	SpinSpeed          float64           `json:"spin_speed,omitempty"`    // cover rotation ×0.1 … ×10 (0 = ×1)
-	ShowJunk           bool              `json:"show_junk,omitempty"`     // keep previews / karaoke / duplicates in search
-	SearchSrc          string            `json:"search_source,omitempty"` // ytm | yt | sc | sp
-	Repeat             int               `json:"repeat,omitempty"`        // 0 off · 1 all · 2 one · 3 then similar tracks (wave)
-	SearchLimit        int               `json:"search_limit,omitempty"`  // tracks per search: 10 / 20 / 30 / 40, -1 = all (0 = 30)
-	NoIntro            bool              `json:"no_intro,omitempty"`      // start animation off
-	NoOutro            bool              `json:"no_outro,omitempty"`      // exit animation off
-	EQClassic          bool              `json:"eq_classic,omitempty"`    // old configs: true = classic equalizer
-	EQMode             string            `json:"eq_mode,omitempty"`       // visualizer: classic | bars | orb (Pulsar, default)
-	KaraokeSize        int               `json:"karaoke_size,omitempty"`  // lyrics size 1…4 (0 = 3)
-	ArtMode            int               `json:"art_mode,omitempty"`      // cover: 0 ASCII · 1 pixels
+	Keys               map[string]string `json:"keys,omitempty"`           // action → key, only the changed ones
+	SpinSpeed          float64           `json:"spin_speed,omitempty"`     // cover rotation ×0.1 … ×10 (0 = ×1)
+	ShowJunk           bool              `json:"show_junk,omitempty"`      // keep previews / karaoke / duplicates in search
+	SearchSrc          string            `json:"search_source,omitempty"`  // ytm | yt | sc | sp
+	Repeat             int               `json:"repeat,omitempty"`         // 0 off · 1 all · 2 one · 3 then similar tracks (wave)
+	SearchLimit        int               `json:"search_limit,omitempty"`   // tracks per search: 10 / 20 / 30 / 40, -1 = all (0 = 30)
+	NoIntro            bool              `json:"no_intro,omitempty"`       // start animation off
+	NoOutro            bool              `json:"no_outro,omitempty"`       // exit animation off
+	NoAutoUpdate       bool              `json:"no_auto_update,omitempty"` // don't download new versions at start-up (--update still works)
+	EQClassic          bool              `json:"eq_classic,omitempty"`     // old configs: true = classic equalizer
+	EQMode             string            `json:"eq_mode,omitempty"`        // visualizer: classic | bars | orb (Pulsar, default)
+	KaraokeSize        int               `json:"karaoke_size,omitempty"`   // lyrics size 1…4 (0 = 3)
+	ArtMode            int               `json:"art_mode,omitempty"`       // cover: 0 ASCII · 1 pixels
 	SetupDone          bool              `json:"setup_done"`
 }
 

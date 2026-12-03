@@ -155,8 +155,8 @@ var tr = map[string][3]string{
 	"w.done":    {" ГОТОВО. Нажми Enter, чтобы войти…", " ГОТОВО. Натисни Enter, щоб увійти…", " DONE. Press Enter to start…"},
 	"w.lang":    {" Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language", " Выбери язык / Обери мову / Choose language"},
 
-	"cliHelp": {" — консольный музыкальный плеер\n  --setup      заново ввести API-ключи и язык\n  --install    команды blankcloud / bcd в терминале\n  --uninstall  убрать эти команды\n  --version    версия",
-		" — консольний музичний плеєр\n  --setup      заново ввести API-ключі та мову\n  --install    команди blankcloud / bcd у терміналі\n  --uninstall  прибрати ці команди\n  --version    версія",
-		" — terminal music player\n  --setup      enter API keys and language again\n  --install    blankcloud / bcd terminal commands\n  --uninstall  remove those commands\n  --version    version"},
+	"cliHelp": {" — консольный музыкальный плеер\n  --setup      заново ввести API-ключи и язык\n  --install    команды blankcloud / bcd в терминале\n  --uninstall  убрать эти команды (--purge: и плейлисты с настройками)\n  --update     скачать и поставить новую версию\n  --version    версия",
+		" — консольний музичний плеєр\n  --setup      заново ввести API-ключі та мову\n  --install    команди blankcloud / bcd у терміналі\n  --uninstall  прибрати ці команди (--purge: і плейлисти з налаштуваннями)\n  --update     завантажити й встановити нову версію\n  --version    версія",
+		" — terminal music player\n  --setup      enter API keys and language again\n  --install    blankcloud / bcd terminal commands\n  --uninstall  remove those commands (--purge: playlists and settings too)\n  --update     download and install the newest version\n  --version    version"},
 	"runErr": {"ошибка: %v", "помилка: %v", "error: %v"},
 }

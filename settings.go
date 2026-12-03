@@ -26,7 +26,7 @@ func (m *model) setRows() []setRow {
 		r = append(r, setRow{"color", "accent"})
 	}
 	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
-		setRow{"intro", ""}, setRow{"outro", ""})
+		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""})
 	r = append(r, setRow{"hdr", "s.hLang"}, setRow{"lang", ""}, setRow{"hdr", "s.hKeys"})
 	for _, a := range actions {
 		r = append(r, setRow{"key", a.id})
@@ -130,6 +130,9 @@ func (m *model) setChange(d int) {
 	case "outro":
 		m.cfg.NoOutro = !m.cfg.NoOutro
 		m.saveCfg()
+	case "update":
+		m.cfg.NoAutoUpdate = !m.cfg.NoAutoUpdate
+		m.saveCfg()
 	case "lang":
 		lang = ((lang+d)%len(langCodes) + len(langCodes)) % len(langCodes)
 		m.cfg.Lang = langCodes[lang]
@@ -141,7 +144,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro":
+	case "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update":
 		m.setChange(1)
 	case "color":
 		m.setEdit, m.setBuf = true, m.colorValue(r.id)
@@ -320,6 +323,12 @@ func (m *model) viewSettings(bx, w, h int) string {
 				v = T("s.animOff")
 			}
 			label, value = T("s."+r.kind), "‹ "+v+" ›"
+		case "update":
+			v := T("s.updOn")
+			if m.cfg.NoAutoUpdate {
+				v = T("s.animOff")
+			}
+			label, value = T("s.update"), "‹ "+v+" ›"
 		case "key":
 			label = T("a." + r.id)
 			if m.capture == r.id {

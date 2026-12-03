@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -67,12 +68,28 @@ func installCommands() {
 	}
 }
 
-func uninstallCommands() {
+// uninstallCommands removes the commands. purge also deletes the data folder
+// (playlists, settings, API keys); without it those stay for the next install.
+func uninstallCommands(purge bool) {
 	if err := uninstallOS(); err != nil {
 		fmt.Println(cB() + Tf("installFail", err) + cRst)
 		return
 	}
-	fmt.Println(cOK() + " " + T("uninstalled") + cRst)
+	if !purge {
+		fmt.Println(cOK() + " " + T("uninstalled") + cRst)
+		return
+	}
+	if err := os.RemoveAll(dataDir()); err != nil {
+		fmt.Println(cB() + Tf("installFail", err) + cRst)
+		return
+	}
+	fmt.Println(cOK() + " " + T("uninstalledAll") + cRst)
+}
+
+// askPurge asks whether the uninstall should delete the playlists too (default: no)
+func askPurge() bool {
+	v := strings.ToLower(ask(bufio.NewReader(os.Stdin), T("purgeAsk")))
+	return v == "y" || v == "yes" || v == "д" || v == "да" || v == "т" || v == "так"
 }
 
 func inPath(dir string) bool {

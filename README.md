@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%200.5.0-A6F0C8?style=for-the-badge" alt="🆕 New in 0.5.0"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%201.00-A6F0C8?style=for-the-badge" alt="🆕 New in 1.00"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -30,6 +30,7 @@ Your music. Your terminal. Your performance.
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20Mouse-A6F0C8?style=for-the-badge" alt="🖱 Mouse"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20Themes-FFB48C?style=for-the-badge" alt="🎨 Themes"></a>
 <a href="#settings"><img src="https://img.shields.io/badge/%E2%9A%99%20Settings-FF8FB1?style=for-the-badge" alt="⚙ Settings"></a>
+<a href="#updates"><img src="https://img.shields.io/badge/%F0%9F%94%84%20Updates-A6F0C8?style=for-the-badge" alt="🔄 Updates"></a>
 <a href="#languages"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20Languages-8FD3FF?style=for-the-badge" alt="🌐 Languages"></a>
 <a href="#keys"><img src="https://img.shields.io/badge/%E2%8C%A8%20Keys-C6B4FF?style=for-the-badge" alt="⌨ Keys"></a>
 <a href="#lightweight"><img src="https://img.shields.io/badge/%E2%9A%A1%20Lightweight-A6F0C8?style=for-the-badge" alt="⚡ Lightweight"></a>
@@ -45,13 +46,12 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v0.5.0
+### 🆕 New in v1.00
 
-- 🎤 **[Artist pages](#artist)** with the avatar on top: top songs, all albums, singles, playlists, similar artists; **albums and people's playlists** play right away, `noize mc latest album` finds and plays the newest one; **`F` `F`** saves an opened album / playlist to your library.
-- 🎙 **[Karaoke](#karaoke)** (`` ` ``): the cover turns into a spinning vinyl record, the lyrics run beside it, the current line big and bright.
-- 💫 **Pulsar**, a round visualizer that breathes with the beat, and a **beat-driven equalizer** ([Playback](#playback)).
-- 🌅 **Greetings and farewells** when the player opens and closes (also on the window's ✕), three of each.
-- 🎨 **adapted** theme with colors from the cover · ⏯ **media keys** · **repeat → similar tracks** after a list ends · search size 10…all · rename playlists with a double right click.
+- 🔄 **[Automatic updates](#updates)**: the newest release is downloaded from GitHub in the background, checked and installed. Restart the player to run it. Turn it off in **Settings**, or check right now with `blankcloud --update`.
+- 💾 **Playlists survive** updates and reinstalls: they live in your user profile, not in the program folder.
+- 🗑 **Uninstall with a choice**: `blankcloud --uninstall` asks whether to delete your playlists and settings too (`--purge` deletes them without asking).
+- 🔢 **New version numbers**: `1.00`, where the first number is the main version and the last two are the update number (`1.01`, `1.02`…).
 
 <p align="center"><img src="docs/greeting.gif" alt="The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights" width="900"><br><sub>The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights</sub></p>
 
@@ -108,6 +108,16 @@ go build -trimpath -ldflags "-s -w" -o blankcloud .
 ```
 
 Requires Go 1.27+.
+
+<a name="updates"></a>
+
+### 🔄 Updates
+
+BlankCloud updates itself. At every start it looks for a newer release on GitHub, downloads it and checks its SHA-256 against the release's `SHA256SUMS.txt`. The new version runs after you restart the player. Your playlists and settings are never touched.
+
+- Turn it off: **Settings** (`Z`) → *Auto-update* → off.
+- Check and install right now: `blankcloud --update`.
+- Versions are numbered `1.00`: the first number is the main version, the last two are the update number (`1.01`, `1.02`…).
 
 ## Run
 
@@ -212,7 +222,7 @@ Like "My Wave": press `W` and similar music plays forever.
 - **Save an album or playlist to yours**: open it (from the search or an artist page) and press **`F` twice** — it becomes your own playlist. **Double right click** on your playlist renames it.
 - Search your whole library instantly with the **LIB** source.
 - Search results appear as a separate list at the top; artists, albums and playlists open as lists too, **`Esc`** goes back to the previous one.
-- Everything is stored locally in one small JSON file.
+- Everything is stored locally, in one small JSON file in your user profile. Updates and reinstalls keep it; the uninstaller asks before deleting it.
 
 <a name="playback"></a>
 ### ▶ Playback
@@ -257,6 +267,7 @@ Every change applies live and is saved right away:
 - **visualizer**: **Pulsar** (round, default) / bars to the beat / classic bars;
 - **search results shown**: 10 / 20 / **30** / 40 / all (the list loads more while you scroll);
 - **start and exit animations** (three of each, picked at random, 1–2 s; any key skips) — each can be switched off;
+- **auto-update** on / off ([Updates](#updates));
 - **language**;
 - **every key can be rebound**: Enter on an action, then press the new key. A taken key swaps with the other action; bindings work on the Cyrillic layout too. "Reset keys" brings the defaults back.
 
@@ -316,7 +327,9 @@ These are the defaults: **every key can be changed in the settings (`Z`)**. Keys
 ```
 blankcloud --setup       language and API keys again
 blankcloud --install     blankcloud / bcd commands (+ Win+R on Windows)
-blankcloud --uninstall   remove the commands (playlists and settings stay)
+blankcloud --uninstall   remove the commands; asks whether to delete playlists and settings too
+blankcloud --uninstall --purge   remove the commands and all data, no questions
+blankcloud --update      check for a new version and install it now
 blankcloud --version
 ```
 
@@ -364,6 +377,8 @@ Settings and playlists live in `%APPDATA%\blankcloud` on Windows, `~/.config/bla
 **YouTube says “Sign in to confirm you're not a bot”.** YouTube temporarily limits an IP address that made too many requests. It usually lifts by itself within hours; SoundCloud keeps working meanwhile. Keeping yt-dlp up to date helps too.
 
 **Why does Spotify play from YouTube?** Spotify doesn't let third-party apps stream audio, so only track lists are taken from Spotify.
+
+**How do I remove everything?** `blankcloud --uninstall` removes the commands and the program, and asks whether to delete your playlists and settings too. `blankcloud --uninstall --purge` deletes everything without asking.
 
 **Is this Python?** No, BlankCloud is written in Go. yt-dlp runs for a couple of seconds to get a track's stream link and then exits.
 

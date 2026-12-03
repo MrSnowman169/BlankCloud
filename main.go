@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -37,7 +38,11 @@ func main() {
 			installCommands()
 			return
 		case "--uninstall":
-			uninstallCommands()
+			purge := slices.Contains(os.Args, "--purge") || askPurge()
+			uninstallCommands(purge)
+			return
+		case "--update":
+			updateNow()
 			return
 		case "--version", "-v":
 			fmt.Println(AppName, "v"+AppVersion)
@@ -60,6 +65,10 @@ func main() {
 	// own signal handling: closing the window (X) plays a short farewell first
 	prog = tea.NewProgram(app{m}, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithoutSignalHandler())
 	watchClose()
+	cleanupUpdate() // the file the last update left behind
+	if !cfg.NoAutoUpdate && AppVersion != "dev" {
+		go autoUpdate(func(s string) { prog.Send(statusMsg(s)) })
+	}
 
 	pl, err := NewPlayer(cfg, func(msg any) { prog.Send(msg) })
 	if err != nil {

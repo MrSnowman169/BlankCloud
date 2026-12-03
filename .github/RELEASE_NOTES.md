@@ -1,10 +1,10 @@
-### What's new in v0.5.0 / Что нового / Що нового
+### What's new in v1.00 / Что нового / Що нового
 
-- 🎤 **Artist pages** with avatar: top songs, all albums & singles, playlists, similar artists · albums and people's playlists play right away · "noize mc latest album" plays the newest one · `F F` saves an opened album / playlist to your library
-- 🎙 **Karaoke** (`` ` ``): the cover becomes a spinning vinyl record, synced lyrics beside it, the current line big and bright (`↑` `↓` size)
-- 💫 **Pulsar** round visualizer and a beat-driven equalizer (choose in `Z`)
-- 🌅 Greeting & farewell animations (also when the window is closed with ✕)
-- 🎨 **adapted** theme from the cover colors · ⏯ media keys work (keyboard, headset, Windows media overlay) · repeat mode **≈ SIM** continues with similar tracks after a list ends · search size 10 / 20 / 30 / 40 / all · double right click renames a playlist
+- 🔄 **Automatic updates**: at start-up BlankCloud downloads the newest release from GitHub, checks its SHA-256 and installs it; restart the player to run it. Turn it off in Settings (`Z` → Auto-update), or run `blankcloud --update` to install right now
+- 💾 **Playlists survive** updates and reinstalls (they live in your user profile)
+- 🗑 **Uninstall with a choice**: `blankcloud --uninstall` asks whether to delete playlists and settings too; `--uninstall --purge` deletes everything without asking
+- 🔢 **New version numbers**: `1.00` — the first number is the main version, the last two are the update number (`1.01`, `1.02`…)
+- Plus everything from v0.5.0: artist pages, karaoke, Pulsar, greetings, media keys, the adapted theme
 
 ### Install / Встановлення / Установка
 
