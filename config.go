@@ -44,7 +44,7 @@ type Config struct {
 	EQOn               bool              `json:"eq_on,omitempty"`              // sound equalizer on
 	EQBands            []int             `json:"eq_bands,omitempty"`           // its five bands, dB (−12 … +12)
 	SeenVersion        string            `json:"seen_version,omitempty"`       // the version whose "what's new" window was shown
-	NoWhatsNew         bool              `json:"no_whats_new,omitempty"`       // no "what's new" window after an update (important ones still show)
+	NewsCleared        string            `json:"news_cleared,omitempty"`       // the update history is hidden up to this version (Settings → Clear the update history)
 	KaraokeSize        int               `json:"karaoke_size,omitempty"`       // lyrics size 1…4 (0 = 3)
 	ArtMode            int               `json:"art_mode,omitempty"`           // cover: 0 ASCII · 1 pixels
 	LinkToken          string            `json:"link_token,omitempty"`         // phone link: the secret inside the QR code

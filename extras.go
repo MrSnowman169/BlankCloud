@@ -229,13 +229,12 @@ func (m *model) panelPick(x, py, iw, ph int) []string {
 
 type relNote struct {
 	ver   string
-	must  bool        // shown after the update even when the window is switched off in the settings
 	items [3][]string // ru, uk, en
 }
 
 // changelog: the last releases, the newest first. Only the first three are shown.
 var changelog = []relNote{
-	{ver: "2.13", must: true, items: [3][]string{
+	{ver: "2.13", items: [3][]string{
 		{
 			"Приложение для Android — BlankCloud-mobile: свой плеер, пульт и караоке-экран",
 			"Новые стили интерфейса: Retro, Cyberpunk, Zen, Cosmos",
@@ -259,31 +258,41 @@ var changelog = []relNote{
 
 func verNum(v string) string { return strings.TrimPrefix(strings.TrimSpace(v), "v") }
 
-// checkNews: once after an update, the window with what the new version brought
+// checkNews: once after an update, the window with what the new version brought.
+// A patch release without notes of its own (2.13.1) shows nothing to those who saw 2.13.
 func (m *model) checkNews(fresh bool) {
 	cur := verNum(AppVersion)
-	if cur == "dev" || cur == "" || verNum(m.cfg.SeenVersion) == cur {
+	seen := verNum(m.cfg.SeenVersion)
+	if cur == "dev" || cur == "" || seen == cur {
 		return
 	}
 	m.cfg.SeenVersion = cur
 	m.saveCfg()
-	if fresh { // a new install has nothing to compare with
+	if fresh || len(changelog) == 0 { // a new install has nothing to compare with
 		return
 	}
-	for _, n := range changelog {
-		if n.ver == cur && (n.must || !m.cfg.NoWhatsNew) {
-			m.news, m.newsAll = true, false
-		}
+	if n := changelog[0].ver; versionNewer(n, seen) && !versionNewer(n, cur) {
+		m.news, m.newsAll = true, false
 	}
+}
+
+// newsHistory: the releases of the update history — the last three, without those cleared in the settings
+func (m *model) newsHistory() []relNote {
+	var out []relNote
+	for _, n := range changelog {
+		if len(out) == 3 || (m.cfg.NewsCleared != "" && !versionNewer(n.ver, m.cfg.NewsCleared)) {
+			break
+		}
+		out = append(out, n)
+	}
+	return out
 }
 
 // viewNews: the window itself — after an update the newest release, from the settings the last three
 func (m *model) viewNews(W, H int) string {
-	notes := changelog
-	if !m.newsAll {
-		notes = notes[:1]
-	} else if len(notes) > 3 {
-		notes = notes[:3]
+	notes := changelog[:1]
+	if m.newsAll {
+		notes = m.newsHistory()
 	}
 	bw := min(W-4, 76)
 	var body []string
@@ -305,6 +314,9 @@ func (m *model) viewNews(W, H int) string {
 	title := T("news.title")
 	if m.newsAll {
 		title = T("news.history")
+	}
+	if len(notes) == 0 {
+		body = append(body, " "+stDim.Render(T("news.empty")))
 	}
 	body = append([]string{""}, body...)
 	body = append(body, "", " "+stDim.Render(T("news.close")))
@@ -343,23 +355,25 @@ func wrapText(s string, w int) []string {
 
 func init() {
 	for k, v := range map[string][3]string{
-		"s.swOn":       {"вкл", "увімк", "on"},
-		"s.hEq":        {"ЭКВАЛАЙЗЕР", "ЕКВАЛАЙЗЕР", "EQUALIZER"},
-		"s.eqOn":       {"Эквалайзер звука", "Еквалайзер звуку", "Sound equalizer"},
-		"s.eqPreset":   {"Пресет", "Пресет", "Preset"},
-		"s.eqp.flat":   {"ровно", "рівно", "flat"},
-		"s.eqp.bass":   {"бас", "бас", "bass"},
-		"s.eqp.vocal":  {"вокал", "вокал", "vocal"},
-		"s.eqp.treble": {"верха", "верхи", "treble"},
-		"s.eqp.rock":   {"рок", "рок", "rock"},
-		"s.eqp.custom": {"свой", "свій", "custom"},
-		"s.hintPick":   {"←↑↓→ или мышь — выбрать · Enter — применить · # — ввести #RRGGBB · Esc", "←↑↓→ або миша — вибрати · Enter — застосувати · # — ввести #RRGGBB · Esc", "←↑↓→ or the mouse — pick · Enter — apply · # — type #RRGGBB · Esc"},
-		"s.pickWas":    {"было", "було", "was"},
-		"s.whatsnew":   {"Окно «Что нового» после обновления", "Вікно «Що нового» після оновлення", "\"What's new\" window after an update"},
-		"s.act.news":   {"История обновлений", "Історія оновлень", "Update history"},
-		"news.title":   {"ЧТО НОВОГО", "ЩО НОВОГО", "WHAT'S NEW"},
-		"news.history": {"ИСТОРИЯ ОБНОВЛЕНИЙ", "ІСТОРІЯ ОНОВЛЕНЬ", "UPDATE HISTORY"},
-		"news.close":   {"Любая клавиша — закрыть", "Будь-яка клавіша — закрити", "Any key closes"},
+		"s.swOn":          {"вкл", "увімк", "on"},
+		"s.hEq":           {"ЭКВАЛАЙЗЕР", "ЕКВАЛАЙЗЕР", "EQUALIZER"},
+		"s.eqOn":          {"Эквалайзер звука", "Еквалайзер звуку", "Sound equalizer"},
+		"s.eqPreset":      {"Пресет", "Пресет", "Preset"},
+		"s.eqp.flat":      {"ровно", "рівно", "flat"},
+		"s.eqp.bass":      {"бас", "бас", "bass"},
+		"s.eqp.vocal":     {"вокал", "вокал", "vocal"},
+		"s.eqp.treble":    {"верха", "верхи", "treble"},
+		"s.eqp.rock":      {"рок", "рок", "rock"},
+		"s.eqp.custom":    {"свой", "свій", "custom"},
+		"s.hintPick":      {"←↑↓→ или мышь — выбрать · Enter — применить · # — ввести #RRGGBB · Esc", "←↑↓→ або миша — вибрати · Enter — застосувати · # — ввести #RRGGBB · Esc", "←↑↓→ or the mouse — pick · Enter — apply · # — type #RRGGBB · Esc"},
+		"s.pickWas":       {"было", "було", "was"},
+		"s.act.newsClear": {"Очистить историю обновлений", "Очистити історію оновлень", "Clear the update history"},
+		"news.empty":      {"История пуста — она появится со следующим обновлением.", "Історія порожня — вона з'явиться з наступним оновленням.", "The history is empty — it will come back with the next update."},
+		"news.cleared":    {"История обновлений очищена", "Історію оновлень очищено", "Update history cleared"},
+		"s.act.news":      {"История обновлений", "Історія оновлень", "Update history"},
+		"news.title":      {"ЧТО НОВОГО", "ЩО НОВОГО", "WHAT'S NEW"},
+		"news.history":    {"ИСТОРИЯ ОБНОВЛЕНИЙ", "ІСТОРІЯ ОНОВЛЕНЬ", "UPDATE HISTORY"},
+		"news.close":      {"Любая клавиша — закрыть", "Будь-яка клавіша — закрити", "Any key closes"},
 	} {
 		tr[k] = v
 	}

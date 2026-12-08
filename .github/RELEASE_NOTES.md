@@ -5,7 +5,7 @@
 - 🎚 **Sound equalizer** in the settings: five bands and presets
 - 🎨 The accent color is picked on a **palette**; every interface style has **its own Pulsar** (Settings → Visualizer: standard / Pulsar)
 - 🖼 Local files show the **cover from their tags**; playlists and albums show their **total length**
-- 🆕 A short **"What's new"** window once after an update, and Settings → Update history
+- 🆕 A short **"What's new"** window once after an update, and Settings → Update history (2.13.1: the history can be cleared, the window is always shown)
 - 📱 The phone app (BlankCloud-mobile 1.05) can **send a playlist to the computer**
 - 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 

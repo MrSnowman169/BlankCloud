@@ -37,7 +37,7 @@ func (m *model) setRows() []setRow {
 		r = append(r, setRow{"key", a.id})
 	}
 	r = append(r, setRow{"reset", ""}, setRow{"hdr", "s.hSystem"})
-	r = append(r, setRow{"whatsnew", ""}, setRow{"act", "news"}, setRow{"act", "link"})
+	r = append(r, setRow{"act", "news"}, setRow{"act", "newsClear"}, setRow{"act", "link"})
 	if m.cfg.LinkPhone != "" {
 		r = append(r, setRow{"act", "unlink"})
 	}
@@ -162,9 +162,6 @@ func (m *model) setChange(d int) {
 		m.cfg.LowPerf = !m.cfg.LowPerf
 		lowPerfOn = m.cfg.LowPerf
 		m.saveCfg()
-	case "whatsnew":
-		m.cfg.NoWhatsNew = !m.cfg.NoWhatsNew
-		m.saveCfg()
 	case "eqOn":
 		m.cfg.EQOn = !m.cfg.EQOn
 		m.applyEQ()
@@ -195,7 +192,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "whatsnew", "eqOn", "eqPreset":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset":
 		m.setChange(1)
 	case "eqBand": // Enter puts a band back to zero
 		i, _ := strconv.Atoi(r.id)
@@ -434,12 +431,6 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.lowperfOn")
 			}
 			label, value = T("s.lowperf"), "‹ "+v+" ›"
-		case "whatsnew":
-			v := T("s.swOn")
-			if m.cfg.NoWhatsNew {
-				v = T("s.animOff")
-			}
-			label, value = T("s.whatsnew"), "‹ "+v+" ›"
 		case "eqOn":
 			v := T("s.animOff")
 			if m.cfg.EQOn {
@@ -498,6 +489,13 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 func (m *model) setAct(id string) {
 	switch id {
 	case "news":
+		m.news, m.newsAll = true, true
+	case "newsClear":
+		if len(changelog) > 0 {
+			m.cfg.NewsCleared = changelog[0].ver
+			m.saveCfg()
+		}
+		m.setStatus(T("news.cleared"))
 		m.news, m.newsAll = true, true
 	case "link":
 		m.openLink()

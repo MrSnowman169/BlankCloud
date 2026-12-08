@@ -309,7 +309,7 @@ Every change applies live and is saved right away:
 - **visualizer**: standard (the one the interface style draws itself) / **Pulsar** — its own in every style: an LED panel in Retro, a yellow ring in Cyberpunk, a ring of ink in Zen, a small star in Cosmos;
 - **sound equalizer**: five bands (60 Hz … 14 kHz), presets flat / bass / vocal / treble / rock;
 - the **accent color** of your own theme is picked on a palette (arrows or the mouse), `#` types `#RRGGBB`;
-- **update history** and the switch of the "What's new" window;
+- **update history** and a button that clears it (it is kept on your computer only);
 - **search results shown**: 10 / 20 / **30** / 40 / all (the list loads more while you scroll);
 - **start and exit animations** (Legacy has three of each, picked at random; every other style has its own; 1–3 s, any key skips) — each can be switched off;
 - **Discord**: activity and phrases on / off ([Discord](#discord));
