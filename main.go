@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime/debug"
 	"slices"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -30,7 +31,12 @@ func main() {
 	applyTheme(cfg.Theme)
 	loadKeys(cfg.Keys)
 
+	var files []string
 	for _, a := range os.Args[1:] {
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			files = append(files, a) // audio files / folders to play (also how a file manager starts us)
+			continue
+		}
 		switch a {
 		case "--setup", "-s":
 			cfg.SetupDone = false
@@ -52,7 +58,8 @@ func main() {
 			return
 		}
 	}
-	if !cfg.SetupDone {
+	fresh := !cfg.SetupDone
+	if fresh {
 		runSetup(cfg)
 	}
 	lipgloss.SetColorProfile(termenv.TrueColor)
@@ -60,7 +67,8 @@ func main() {
 	lib := loadLibrary()
 	m := newModel(cfg, lib)
 	lowPerfOn = cfg.LowPerf
-	if !cfg.NoIntro && !cfg.LowPerf {
+	m.checkNews(fresh)
+	if !cfg.NoIntro && !cfg.LowPerf && len(files) == 0 { // opened with a file: straight to the music
 		m.anim = newAnim(cfg, false)
 	}
 	// own signal handling: closing the window (X) plays a short farewell first
@@ -79,6 +87,10 @@ func main() {
 		m.setStatus(errMsg(err.Error()))
 	} else {
 		m.player = pl
+	}
+
+	if p := localPlaylist(files); p != nil {
+		go prog.Send(openFilesMsg{p})
 	}
 
 	restoreIcon := setWindowIcon() // BlankCloud icon in Alt+Tab / taskbar while running

@@ -761,6 +761,11 @@ func (c *cyberCtx) tracks(x, y, w, h int) {
 	info := ""
 	if n > 0 && m.input != inAddTo {
 		info = fmt.Sprintf("%03d/%03d", min(n, m.trCur+1), n)
+		if pl := m.curList(); pl != nil {
+			if d := listDur(pl.Tracks); d != "" && w >= 44 {
+				info = "T+" + d + " " + info
+			}
+		}
 	}
 	c.colHead(x, y, w, "DATA//", title, info, focus)
 	if foot {
@@ -1276,7 +1281,24 @@ func (c *cyberCtx) holo(px, py, pw, ph int) {
 	case pw >= 38:
 		sw = 5
 	}
-	c.spectrum(px+pw-sw, py, sw, ph)
+	if eqMode(m.cfg) == eqOrb && pw >= 46 && ph >= 8 { // the Pulsar in the signal column: acid yellow into the theme, a thin hot rim
+		sw = 13
+		x0 := px + pw - sw
+		s.put(x0+sw-3, py, "PLS", lerp3(cyberBg, th.C, 0.6), false)
+		oh := min(7, ph-2)
+		oy := py + 1 + (ph-1-oh)/2
+		sk := &orbSkin{a: cyberYellow, b: th.B, c: th.A, bg: cyberBg, thin: 0.4}
+		for j, ln := range m.viewOrbSkin(sw, oh, sk) {
+			s.blit(x0, oy+j, sw, ln)
+		}
+		for r := py + 1; r < py+ph; r++ { // the rail the column hangs on
+			if r < oy-1 || r > oy+oh {
+				s.set(x0+sw-1, r, '▏', lerp3(cyberBg, th.C, 0.5))
+			}
+		}
+	} else {
+		c.spectrum(px+pw-sw, py, sw, ph)
+	}
 	iw := pw - sw - 1 // columns px … px+iw-1
 	np := m.nowPlaying()
 

@@ -428,6 +428,44 @@ func linkCmd(w http.ResponseWriter, r *http.Request) {
 				return cmd
 			}
 			ok = false
+		case "addlist": // a playlist sent from the phone: added, or replaced when the name is already there
+			name := sanitize(trunc(c.Name, 60))
+			if name == "" || len(c.Tracks) == 0 || len(c.Tracks) > 5000 {
+				ok = false
+				break
+			}
+			var ts []Track
+			for _, t := range c.Tracks {
+				if t = cleanLinkTrack(t); t.URL != "" || t.Query != "" || t.Title != "" {
+					ts = append(ts, t)
+				}
+			}
+			at := -1
+			for i, p := range m.lib.Playlists {
+				if i > 0 && p.Name == name {
+					at = i
+				}
+			}
+			if c.I == 1 && len(m.lib.Playlists) > 0 { // the phone's Liked joins the computer's Liked
+				liked := m.lib.Playlists[0]
+				have := map[string]bool{}
+				for _, t := range liked.Tracks {
+					have[trackKey(t)] = true
+				}
+				for _, t := range ts {
+					if !have[trackKey(t)] {
+						have[trackKey(t)] = true
+						liked.Tracks = append(liked.Tracks, t)
+					}
+				}
+				name = liked.Name
+			} else if at < 0 {
+				m.lib.Playlists = append(m.lib.Playlists, &Playlist{Name: name, Tracks: ts})
+			} else {
+				m.lib.Playlists[at].Tracks = ts
+			}
+			m.lib.Save()
+			m.setStatus(okMsg(Tf("link.gotList", name, len(ts))))
 		case "taken": // the phone took the handoff over
 			linkClearHandoff(int64(c.V))
 		default:
@@ -582,6 +620,10 @@ func (m *model) toPhone() {
 	np := m.nowPlaying()
 	if np == nil {
 		m.setStatus(errMsg(T("link.nothing")))
+		return
+	}
+	if isLocal(*np) {
+		m.setStatus(errMsg(T("link.localNo")))
 		return
 	}
 	// a long queue is cut around the playing track: the phone needs what comes next

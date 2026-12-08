@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.12-A6F0C8?style=for-the-badge" alt="🆕 New in 2.12"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.13-A6F0C8?style=for-the-badge" alt="🆕 New in 2.13"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -48,6 +48,16 @@ Your music. Your terminal. Your performance.
 <p align="center"><img src="docs/demo.gif" alt="“anxiety” by sadance on an endless WAVE. Halfway through, X turns the spinning ASCII cover into pixel art" width="900"><br><sub>“anxiety” by sadance on an endless WAVE. Halfway through, <code>X</code> turns the spinning ASCII cover into pixel art</sub></p>
 
 <a name="new"></a>
+
+### 🆕 New in v2.13
+
+- 📂 **Your own audio files**: `bcd track.flac` or `bcd ~/Music` plays files and whole folders; the same path can be pasted into the search line. FLAC, WAV, OGG, Opus, MP3, M4A play as they are, the title and the artist come from the tags.
+- 🖱 **Settings → Open audio files with BlankCloud**: a double click on a track in the file manager starts the player (Linux — at once, Windows — pick BlankCloud in "Open with" and tick "Always").
+- 🎚 A **sound equalizer** in the settings: five bands and presets.
+- 🎨 A **palette** for the accent color instead of typing a code; every interface style now has **its own Pulsar**.
+- 🖼 Your own files show the **cover from their tags** (FLAC, MP3, M4A) or `cover.jpg` from the folder; playlists and albums show their **total length**.
+- 🆕 After an update a short **"What's new"** window shows once; the last updates are in **Settings → Update history**.
+- 📱 The phone can now **send a playlist to the computer**: it shows up in the library, and Liked is merged into Liked.
 
 ### 🆕 New in v2.12
 
@@ -296,7 +306,10 @@ Every change applies live and is saved right away:
 - theme and the **custom theme** (auto from one accent color, or every color by hand);
 - **cover spin speed** ×0.1 … ×10;
 - **junk filter** for search on / off;
-- **visualizer**: **Pulsar** (round, default) / bars to the beat / classic bars;
+- **visualizer**: standard (the one the interface style draws itself) / **Pulsar** — its own in every style: an LED panel in Retro, a yellow ring in Cyberpunk, a ring of ink in Zen, a small star in Cosmos;
+- **sound equalizer**: five bands (60 Hz … 14 kHz), presets flat / bass / vocal / treble / rock;
+- the **accent color** of your own theme is picked on a palette (arrows or the mouse), `#` types `#RRGGBB`;
+- **update history** and the switch of the "What's new" window;
 - **search results shown**: 10 / 20 / **30** / 40 / all (the list loads more while you scroll);
 - **start and exit animations** (Legacy has three of each, picked at random; every other style has its own; 1–3 s, any key skips) — each can be switched off;
 - **Discord**: activity and phrases on / off ([Discord](#discord));

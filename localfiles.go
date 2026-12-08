@@ -1,0 +1,215 @@
+package main
+
+import (
+	"net/url"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Local audio files: `bcd song.flac`, `bcd ~/Music/Album`, a path typed into the
+// search line, or a double click in the file manager once BlankCloud is registered
+// for audio files (Settings → System). mpv plays the file as it is — FLAC, WAV, OGG,
+// Opus, MP3, M4A and the rest are never re-encoded.
+
+var audioExts = map[string]string{
+	"flac": "audio/flac", "wav": "audio/x-wav", "ogg": "audio/ogg", "oga": "audio/ogg", "opus": "audio/ogg",
+	"mp3": "audio/mpeg", "m4a": "audio/mp4", "aac": "audio/aac", "wma": "audio/x-ms-wma", "aiff": "audio/x-aiff",
+	"aif": "audio/x-aiff", "ape": "audio/x-ape", "wv": "audio/x-wavpack", "mka": "audio/x-matroska",
+	"alac": "audio/mp4", "dsf": "audio/x-dsf", "tta": "audio/x-tta", "ac3": "audio/ac3", "mpc": "audio/x-musepack",
+}
+
+func isAudioFile(p string) bool {
+	_, ok := audioExts[strings.ToLower(strings.TrimPrefix(filepath.Ext(p), "."))]
+	return ok
+}
+
+func isLocal(t Track) bool { return t.Source == "local" }
+
+// expandPath: "~/Music/a.flac", "file:///home/…", quotes a file manager adds → a plain path
+func expandPath(s string) string {
+	s = strings.Trim(strings.TrimSpace(s), `"'`)
+	if strings.HasPrefix(s, "file://") {
+		if u, err := url.Parse(s); err == nil {
+			s = u.Path
+			if isWindows {
+				s = strings.TrimPrefix(s, "/")
+			}
+		}
+	}
+	if s == "~" || strings.HasPrefix(s, "~/") || strings.HasPrefix(s, `~\`) {
+		if home, err := os.UserHomeDir(); err == nil {
+			s = filepath.Join(home, s[1:])
+		}
+	}
+	return s
+}
+
+// pathExists: the text is a file or a folder on this machine (not a search query)
+func pathExists(s string) (string, bool) {
+	if s == "" || len(s) > 4096 || strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
+		return "", false
+	}
+	p := expandPath(s)
+	if !filepath.IsAbs(p) && !strings.ContainsAny(s, `/\`) {
+		return "", false // a bare word is a search, even when a file of that name lies in the working folder
+	}
+	if _, err := os.Stat(p); err != nil {
+		return "", false
+	}
+	return p, true
+}
+
+// localTrack: the tags are read by mpv when the file starts; until then the name speaks
+func localTrack(p string) Track {
+	if a, err := filepath.Abs(p); err == nil {
+		p = a
+	}
+	name := strings.TrimSuffix(filepath.Base(p), filepath.Ext(p))
+	t := Track{Title: sanitize(name), URL: p, Source: "local"}
+	if i := strings.Index(name, " - "); i > 0 { // "Artist - Title"
+		t.Artist, t.Title = sanitize(strings.TrimSpace(name[:i])), sanitize(strings.TrimSpace(name[i+3:]))
+		if j := strings.IndexFunc(t.Artist, func(r rune) bool { return r < '0' || r > '9' }); j > 0 && j <= 3 && strings.HasPrefix(t.Artist[j:], ". ") {
+			t.Artist = t.Artist[j+2:] // "03. Artist - Title"
+		}
+	}
+	return t
+}
+
+// localTracks: files as given, folders with everything inside (sorted by path)
+func localTracks(paths []string) []Track {
+	var out []Track
+	seen := map[string]bool{}
+	add := func(p string) {
+		if a, err := filepath.Abs(p); err == nil {
+			p = a
+		}
+		if !seen[p] && isAudioFile(p) {
+			seen[p] = true
+			out = append(out, localTrack(p))
+		}
+	}
+	for _, p := range paths {
+		p = expandPath(p)
+		st, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		if !st.IsDir() {
+			add(p)
+			continue
+		}
+		var files []string
+		filepath.WalkDir(p, func(f string, d os.DirEntry, err error) error {
+			if err == nil && !d.IsDir() && len(files) < 5000 {
+				files = append(files, f)
+			}
+			return nil
+		})
+		sort.Strings(files)
+		for _, f := range files {
+			add(f)
+		}
+	}
+	return out
+}
+
+func localPlaylist(paths []string) *Playlist {
+	ts := localTracks(paths)
+	if len(ts) == 0 {
+		return nil
+	}
+	name := T("localFiles")
+	if len(paths) == 1 {
+		p := expandPath(paths[0])
+		if st, err := os.Stat(p); err == nil && st.IsDir() {
+			name = filepath.Base(p)
+		} else {
+			name = filepath.Base(filepath.Dir(ts[0].URL))
+		}
+	}
+	return &Playlist{Name: sanitize(name), Tracks: ts}
+}
+
+// openFilesMsg: files to show as a list and to start playing
+type openFilesMsg struct{ p *Playlist }
+
+// evMeta: tags of the file mpv has just opened
+type evMeta struct{ Title, Artist string }
+
+// ---------- "open audio files with BlankCloud" ----------
+
+// assocTarget: the installed copy when there is one (it survives updates), else the running file
+func assocTarget() string {
+	if commandsInstalled() {
+		name := "blankcloud"
+		if isWindows {
+			name += ".exe"
+		}
+		return filepath.Join(installDir(), name)
+	}
+	return selfPath()
+}
+
+// terminalFor: how to start a terminal program from a desktop entry. Desktops without their
+// own terminal setting (Hyprland, sway…) ignore Terminal=true, so the terminal is named outright.
+func terminalFor() string {
+	for _, t := range []struct{ bin, pre string }{
+		{os.Getenv("TERMINAL"), " -e "}, {"kitty", " "}, {"foot", " "}, {"ghostty", " -e "}, {"alacritty", " -e "},
+		{"wezterm", " start -- "}, {"konsole", " -e "}, {"gnome-terminal", " -- "}, {"kgx", " -- "}, {"ptyxis", " -- "},
+		{"xfce4-terminal", " -x "}, {"tilix", " -e "}, {"xterm", " -e "},
+	} {
+		if t.bin == "" {
+			continue
+		}
+		if p, err := exec.LookPath(t.bin); err == nil {
+			return p + t.pre
+		}
+	}
+	return ""
+}
+
+func assocMimes() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, m := range audioExts {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	for _, m := range []string{"audio/x-flac", "audio/mp3", "audio/x-mp3", "audio/x-m4a", "audio/wav", "audio/vnd.wave", "audio/x-vorbis+ogg", "audio/x-opus+ogg", "audio/x-flac+ogg", "audio/opus", "audio/vorbis", "audio/webm", "audio/x-aac"} {
+		if !seen[m] {
+			seen[m] = true
+			out = append(out, m)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// listDur: how long a playlist or an album plays, "47:12" / "1:54:12" ("" when no track knows
+// its length; a "+" at the end when only some of them do)
+func listDur(tr []Track) string {
+	sum, known, all := 0, 0, 0
+	for _, t := range tr {
+		if t.Kind != "" {
+			continue
+		}
+		all++
+		if t.Duration > 0 {
+			sum += t.Duration
+			known++
+		}
+	}
+	if sum == 0 {
+		return ""
+	}
+	s := fmtDur(float64(sum))
+	if known < all {
+		s += "+"
+	}
+	return s
+}

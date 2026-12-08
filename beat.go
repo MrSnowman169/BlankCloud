@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
 
@@ -46,17 +47,43 @@ const (
 	eqOrb     = "orb"
 )
 
-var eqModes = []string{eqClassic, eqBarsM, eqOrb}
+// two modes since v2.13: the standard one (what the interface style draws by itself —
+// bars, an LED matrix, a spectrum …) and the Pulsar, drawn the way each style sees it
+var eqModes = []string{eqBarsM, eqOrb}
 
 func eqMode(cfg *Config) string {
 	switch cfg.EQMode {
-	case eqClassic, eqBarsM, eqOrb:
+	case eqBarsM, eqOrb:
 		return cfg.EQMode
+	case eqClassic: // the old decorative bars are gone: the standard ones took their place
+		return eqBarsM
 	}
 	if cfg.EQClassic { // config from v0.6 betas
-		return eqClassic
+		return eqBarsM
+	}
+	if curStyle(cfg).id != "" && curStyle(cfg).id != "legacy" { // never chosen: every style keeps what it showed
+		return eqBarsM
 	}
 	return eqOrb
+}
+
+// orbSkin: how a style sees the Pulsar — its colors and how much of it is drawn
+type orbSkin struct {
+	a, b, c, bg [3]float64
+	quant       int     // > 0: brightness in that many steps (an LED look)
+	noSparks    bool    // nothing circles it
+	hollow      bool    // a ring only: no body, no core
+	thin        float64 // width of the rim, 0 = the usual one
+}
+
+// orbSk is the skin of the next viewOrb call (nil = the theme's own colors)
+var orbSk *orbSkin
+
+// viewOrbSkin draws the Pulsar in the colors and the manner of a style
+func (m *model) viewOrbSkin(w, h int, sk *orbSkin) []string {
+	orbSk = sk
+	defer func() { orbSk = nil }()
+	return m.viewOrb(w, h)
 }
 
 func stepEQMode(cur string, d int) string {
@@ -200,14 +227,18 @@ func (b *beatState) addRipple(at time.Time, s float64) {
 
 // orbColor: the color flowing around the ring, u wraps around 0…1 (C → A → B → C)
 func orbColor(u float64) [3]float64 {
+	a, b, c := th.A, th.B, th.C
+	if orbSk != nil {
+		a, b, c = orbSk.a, orbSk.b, orbSk.c
+	}
 	u = u - math.Floor(u)
 	switch {
 	case u < 1.0/3:
-		return lerp3(th.C, th.A, smooth01(u*3))
+		return lerp3(c, a, smooth01(u*3))
 	case u < 2.0/3:
-		return lerp3(th.A, th.B, smooth01(u*3-1))
+		return lerp3(a, b, smooth01(u*3-1))
 	}
-	return lerp3(th.B, th.C, smooth01(u*3-2))
+	return lerp3(b, c, smooth01(u*3-2))
 }
 
 func smooth01(k float64) float64 { return k * k * (3 - 2*k) }
@@ -219,6 +250,14 @@ func smooth01(k float64) float64 { return k * k * (3 - 2*k) }
 // it on a tilted orbit. Paused / stopped it rests as a dim, slowly breathing ring.
 func (m *model) viewOrb(w, h int) []string {
 	active := m.playing && !m.paused && !m.buffering && m.liveEQ()
+	sk := orbSk
+	if sk == nil {
+		sk = &orbSkin{a: th.A, b: th.B, c: th.C, bg: [3]float64{11, 14, 20}}
+	}
+	rimW := 0.55
+	if sk.thin > 0 {
+		rimW = sk.thin
+	}
 	now := orbClock()
 	t := float64(now.UnixMilli()%3600000) / 1000
 	ph := float64(h * 2)
@@ -259,8 +298,8 @@ func (m *model) viewOrb(w, h int) []string {
 		}
 		return math.Min(maxR, r)
 	}
-	bg := [3]float64{11, 14, 20}
-	core := lerp3(th.B, [3]float64{255, 255, 255}, 0.35)
+	bg := sk.bg
+	core := lerp3(sk.b, [3]float64{255, 255, 255}, 0.35)
 	pix := func(x, y int) ([3]float64, float64) {
 		dx, dy := float64(x)+0.5-cx, float64(y)+0.5-cy
 		r := math.Hypot(dx, dy)
@@ -278,13 +317,17 @@ func (m *model) viewOrb(w, h int) []string {
 		}
 		rim := orbColor(a/(2*math.Pi) + t*0.07)
 		if active {
-			add(rim, math.Exp(-d*d/0.55)*1.05) // the rim
+			add(rim, math.Exp(-d*d/rimW)*1.05) // the rim
 			if d < 0 {                         // body: dark center, lit towards the rim
-				add(lerp3(th.C, rim, 0.5), 0.12+0.45*math.Pow(r/R, 2.2))
+				if !sk.hollow {
+					add(lerp3(sk.c, rim, 0.5), 0.12+0.45*math.Pow(r/R, 2.2))
+				}
 			} else {
 				add(rim, 0.35*math.Exp(-d/1.1)) // outer glow
 			}
-			add(core, (0.2*lvl+0.75*kick)*math.Exp(-r*r/(R*R*0.12))) // the core flares on a beat
+			if !sk.hollow {
+				add(core, (0.2*lvl+0.75*kick)*math.Exp(-r*r/(R*R*0.12))) // the core flares on a beat
+			}
 			for _, rp := range m.bt.ripples {
 				age := now.Sub(rp.born).Seconds()
 				if age < 0 || age > 0.55 {
@@ -296,15 +339,18 @@ func (m *model) viewOrb(w, h int) []string {
 			}
 		} else {
 			breath := 0.35 + 0.15*math.Sin(t*1.6)
-			add(lerp3(th.C, rim, 0.3), math.Exp(-d*d/0.5)*breath)
-			if d < 0 {
-				add(th.C, 0.08)
+			add(lerp3(sk.c, rim, 0.3), math.Exp(-d*d/0.5)*breath)
+			if d < 0 && !sk.hollow {
+				add(sk.c, 0.08)
 			}
 		}
 		// sparks on a tilted orbit (in front of the body only)
 		ns := 3
 		if active {
 			ns = 5
+		}
+		if sk.noSparks {
+			ns = 0
 		}
 		ax, by := math.Min(cx-0.8, maxR*1.75), maxR*0.42
 		for i := 0; i < ns; i++ {
@@ -324,13 +370,20 @@ func (m *model) viewOrb(w, h int) []string {
 			if !active {
 				v *= 0.45
 			}
-			add(lerp3(th.A, [3]float64{255, 255, 255}, 0.5), v)
+			add(lerp3(sk.a, [3]float64{255, 255, 255}, 0.5), v)
 		}
 		if k < 0.05 {
 			return bg, 0
 		}
 		// colors were summed weighted: average hue, keep brightness = k
 		c := [3]float64{col[0] / k, col[1] / k, col[2] / k}
+		if sk.quant > 0 { // an LED cannot glow halfway: a few fixed steps of brightness
+			q := math.Ceil(math.Min(1, k)*float64(sk.quant)) / float64(sk.quant)
+			if q < 2/float64(sk.quant) && k < 0.22 {
+				return bg, 0
+			}
+			return lerp3(bg, c, q), k
+		}
 		return lerp3(bg, c, math.Min(1, k)), k
 	}
 	out := make([]string, h)
@@ -387,4 +440,35 @@ func (m *model) placeOrb(rows []string, iw int) {
 		}
 		rows[k] += strings.Repeat(" ", max(0, ox-lipgloss.Width(rows[k]))) + o
 	}
+}
+
+// orbCell: one cell of a drawn Pulsar — its glyph and the colors in front of it
+type orbCell struct {
+	r   rune
+	sgr string
+}
+
+// orbParse splits a row of viewOrb into cells, for canvases that keep glyph and color apart
+func orbParse(line string) []orbCell {
+	var out []orbCell
+	sgr := ""
+	for i := 0; i < len(line); {
+		if line[i] == 0x1b {
+			j := strings.IndexByte(line[i:], 'm')
+			if j < 0 {
+				break
+			}
+			if seq := line[i : i+j+1]; seq == "\x1b[0m" {
+				sgr = ""
+			} else {
+				sgr += seq
+			}
+			i += j + 1
+			continue
+		}
+		r, n := utf8.DecodeRuneInString(line[i:])
+		out = append(out, orbCell{r, sgr})
+		i += n
+	}
+	return out
 }

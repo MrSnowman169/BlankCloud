@@ -860,8 +860,11 @@ func (z *zenView) tracks(x, y, w, rows, gap, noteY int) {
 		z.put(x+w-len(dur), ry, zenInk(cs, dur))
 	}
 	// where we are in the list, quietly, at its right edge
-	if n := len(pl.Tracks); n > vis {
-		s := fmt.Sprintf("%d / %d", m.trCur+1, n)
+	if n := len(pl.Tracks); n > vis || listDur(pl.Tracks) != "" {
+		s := fmt.Sprintf("%d / %d", min(n, m.trCur+1), n)
+		if d := listDur(pl.Tracks); d != "" {
+			s += "  ·  " + d
+		}
 		z.put(x+w-len(s), noteY, zenInk(lerp3(zenBG, cSub, 0.8), s))
 	}
 }
@@ -1070,6 +1073,13 @@ func (z *zenView) mainPage() {
 	default: // room to breathe
 		eh := max(8, min(22, min(int(float64(H-14)*0.42+0.5), (W-6)/2)))
 		z.enso((W-eh*2)/2, 1, eh, true, "cover", "")
+		if ox := (W+eh*2)/2 + 5; eqMode(m.cfg) == eqOrb && W-ox-3 >= 12 && eh >= 6 { // the Pulsar beside the circle: one quiet ring of ink
+			ow, oh := min(20, W-ox-3), min(eh-2, 8)
+			sk := &orbSkin{a: mustHex(th.Text), b: lerp3(mustHex(th.Text), th.A, 0.5), c: mustHex(th.Dim), bg: [3]float64{11, 14, 20}, hollow: true, noSparks: true, thin: 0.3}
+			for j, ln := range m.viewOrbSkin(ow, oh, sk) {
+				z.put(ox, 1+(eh-oh)/2+j, ln)
+			}
+		}
 		z.nowText(z.colX, eh+2, z.colW, true)
 		pw := min(z.colW, 84)
 		z.progress((W-pw)/2, eh+5, pw)

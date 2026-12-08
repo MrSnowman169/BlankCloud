@@ -1,14 +1,13 @@
-### What's new in v2.12 / Что нового / Що нового
+### What's new in v2.13 / Что нового / Що нового
 
-- 🖼 **Four new interface styles** besides Legacy — **Retro**, **Cyberpunk**, **Zen**, **Cosmos**: each with its own layout, karaoke screen and start / exit animation. Settings → Interface style
-- 📱 **Phone link**: the new Android app [BlankCloud-mobile](https://github.com/MrSnowman169/BlankCloud-mobile/releases) is a remote and a karaoke screen for the player. Settings → Link phone shows a QR code; API keys and playlists move to the phone by themselves
-- ➡️ **Continue on the phone** (`h`): the track moves to the phone with its position, queue and wave, even if the app is closed at that moment
-- ⏯ **Media keys on Linux** (MPRIS): play / pause, next, previous, and the desktop's media widget
-- 🔗 Windows: Settings → Create a desktop shortcut
-- 🎙 Karaoke looks further when the lyrics database holds only a one-line stub
+- 📂 **Your own audio files**: `bcd track.flac` or `bcd ~/Music` plays files and whole folders; a path pasted into the search line works too. FLAC, WAV, OGG, Opus, MP3, M4A play as they are, tags are read
+- 🖱 **Settings → Open audio files with BlankCloud**: a double click in the file manager starts the player (on Windows pick BlankCloud in "Open with" and tick "Always")
+- 🎚 **Sound equalizer** in the settings: five bands and presets
+- 🎨 The accent color is picked on a **palette**; every interface style has **its own Pulsar** (Settings → Visualizer: standard / Pulsar)
+- 🖼 Local files show the **cover from their tags**; playlists and albums show their **total length**
+- 🆕 A short **"What's new"** window once after an update, and Settings → Update history
+- 📱 The phone app (BlankCloud-mobile 1.05) can **send a playlist to the computer**
 - 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
-
-If the phone cannot reach the computer, open port 47823 in the firewall (`sudo ufw allow 47823`); Windows asks about it by itself.
 
 ### Install / Встановлення / Установка
 

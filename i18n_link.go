@@ -20,6 +20,8 @@ func init() {
 		"link.paired":    {"телефон привязан: %s", "телефон прив'язано: %s", "phone linked: %s"},
 		"link.unlinked":  {"телефон отвязан", "телефон відв'язано", "phone unlinked"},
 		"link.noPhone":   {"телефон не привязан: Настройки → Привязать телефон", "телефон не прив'язано: Налаштування → Прив'язати телефон", "no phone linked: Settings → Link phone"},
+		"link.localNo":   {"файл с этого компьютера на телефон не передать", "файл із цього комп'ютера на телефон не передати", "a file of this computer cannot be handed over to the phone"},
+		"link.gotList":   {"плейлист с телефона: %s (%d)", "плейлист із телефону: %s (%d)", "playlist from the phone: %s (%d)"},
 		"link.nothing":   {"нечего передавать: ничего не играет", "нічого передавати: нічого не грає", "nothing to hand over: nothing is playing"},
 		"link.sent":      {"трек передан на телефон: %s", "трек передано на телефон: %s", "track handed over to the phone: %s"},
 		"link.waiting":   {"телефон не на связи — трек подхватится, когда откроешь приложение (%s)", "телефон не на зв'язку — трек підхопиться, коли відкриєш застосунок (%s)", "phone is offline — the track is picked up when you open the app (%s)"},

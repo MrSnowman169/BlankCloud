@@ -875,8 +875,13 @@ func retroDeck(m *model, cv *retroCanvas, p *retroPal, x, y, w, h int, title str
 		for j := 0; j < ih; j++ {
 			cv.set(vx-2, iy+j, '│', p.deep, false)
 		}
-		retroSpectrum(m, cv, p, vx, iy, nb, 2, ih-1)
-		if vw >= 26 {
+		if eqMode(m.cfg) == eqOrb && vw >= 10 && ih >= 4 { // the Pulsar as an LED panel: green, amber, red, in steps
+			sk := &orbSkin{a: p.play, b: retroAmber, c: retroRed, bg: p.bg, quant: 4, noSparks: true}
+			for j, ln := range m.viewOrbSkin(vw, ih-1, sk) {
+				cv.ansi(vx, iy+j, vw, ln, p)
+			}
+			cv.text(vx+(vw-6)/2, iy+ih-1, "PULSAR", p.dim, false)
+		} else if retroSpectrum(m, cv, p, vx, iy, nb, 2, ih-1); vw >= 26 {
 			for i, lbl := range []string{"60", "250", "1k", "4k", "16k"} {
 				cv.text(vx+i*(vw-len(lbl))/4, iy+ih-1, lbl, p.dim, false)
 			}
@@ -1168,6 +1173,9 @@ func retroMain(m *model, cv *retroCanvas, p *retroPal) {
 	note := ""
 	if pl != nil && len(pl.Tracks) > 0 && m.input != inAddTo {
 		note = fmt.Sprintf("%d/%d", min(len(pl.Tracks), m.trCur+1), len(pl.Tracks))
+		if d := listDur(pl.Tracks); d != "" && trW >= 40 {
+			note = d + " " + note
+		}
 	}
 	focused := m.focus == 1 || m.input == inAddTo
 	retroPane(cv, p, plW, py, trW, ph, title, note, focused)

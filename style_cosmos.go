@@ -1126,6 +1126,9 @@ func cosmosLists(c *cosmosCanvas, m *model, px, py, pw, ph, tx, ty, tw, tH int, 
 	f := cosmosFrame{title: title, focus: m.focus == 1 || m.input == inAddTo}
 	if cur := m.curList(); cur != nil && m.input != inAddTo && len(cur.Tracks) > 0 {
 		f.info = fmt.Sprintf("%02d/%02d", min(len(cur.Tracks), m.trCur+1), len(cur.Tracks))
+		if d := listDur(cur.Tracks); d != "" {
+			f.info = d + " · " + f.info
+		}
 		if head := len(m.viewListHead(cur, tw-2, rows+2)); head == 0 {
 			f.thumbY, f.thumbH = cosmosThumb(m.trOff, len(cur.Tracks), rows)
 		}
@@ -1150,8 +1153,19 @@ func cosmosTelemetry(c *cosmosCanvas, m *model, x, y, w int) {
 		c.put(x+w-5, y, gl.stars[0], cosmosFg(cosmosMix(th.B, 0.8)))
 		c.put(x+w-4, y, " ", "")
 	}
-	// the spectrum, two rows high
 	live := m.nowPlaying() != nil
+	if ow := min(w-4, 24); eqMode(m.cfg) == eqOrb && ow >= 12 { // the Pulsar takes the whole board: a small star with its own satellites
+		sk := &orbSkin{a: th.A, b: th.B, c: th.C, bg: cosmosBG}
+		for j, ln := range m.viewOrbSkin(ow, 5, sk) {
+			for i, cl := range orbParse(ln) {
+				if cl.r != ' ' {
+					c.put(x+(w-ow)/2+i, y+1+j, string(cl.r), cl.sgr)
+				}
+			}
+		}
+		return
+	}
+	// the spectrum, two rows high
 	nb := min(w-4, 32)
 	lv := len(G.EQ) - 1
 	bx := x + (w-nb)/2

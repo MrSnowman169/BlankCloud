@@ -27,24 +27,31 @@ func (m *model) setRows() []setRow {
 	}
 	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
 		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""}, setRow{"lowperf", ""})
+	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
+	for i := range eqFreqs {
+		r = append(r, setRow{"eqBand", strconv.Itoa(i)})
+	}
 	r = append(r, setRow{"hdr", "s.hDiscord"}, setRow{"discord", ""}, setRow{"discordPh", ""})
 	r = append(r, setRow{"hdr", "s.hLang"}, setRow{"lang", ""}, setRow{"hdr", "s.hKeys"})
 	for _, a := range actions {
 		r = append(r, setRow{"key", a.id})
 	}
 	r = append(r, setRow{"reset", ""}, setRow{"hdr", "s.hSystem"})
-	r = append(r, setRow{"act", "link"})
+	r = append(r, setRow{"whatsnew", ""}, setRow{"act", "news"}, setRow{"act", "link"})
 	if m.cfg.LinkPhone != "" {
 		r = append(r, setRow{"act", "unlink"})
 	}
 	if isWindows {
 		r = append(r, setRow{"act", "shortcut"})
 	}
+	if assocSupported() {
+		r = append(r, setRow{"act", "assoc"})
+	}
 	return r
 }
 
 func (m *model) openSettings() {
-	m.settings, m.help, m.capture, m.setEdit = true, false, "", false
+	m.settings, m.help, m.capture, m.setEdit, m.pick = true, false, "", false, false
 	if rows := m.setRows(); m.setCur <= 0 || m.setCur >= len(rows) || rows[m.setCur].kind == "hdr" {
 		m.setCur = 1
 	}
@@ -155,6 +162,28 @@ func (m *model) setChange(d int) {
 		m.cfg.LowPerf = !m.cfg.LowPerf
 		lowPerfOn = m.cfg.LowPerf
 		m.saveCfg()
+	case "whatsnew":
+		m.cfg.NoWhatsNew = !m.cfg.NoWhatsNew
+		m.saveCfg()
+	case "eqOn":
+		m.cfg.EQOn = !m.cfg.EQOn
+		m.applyEQ()
+	case "eqPreset":
+		cur := -1
+		for i, p := range eqPresets {
+			if p.id == eqPresetID(m.cfg) {
+				cur = i
+			}
+		}
+		p := eqPresets[((cur+d)%len(eqPresets)+len(eqPresets))%len(eqPresets)]
+		m.cfg.EQBands, m.cfg.EQOn = append([]int(nil), p.bands[:]...), true
+		m.applyEQ()
+	case "eqBand":
+		i, _ := strconv.Atoi(m.curSetRow().id)
+		b := eqBands(m.cfg)
+		b[i] = max(-eqMaxDB, min(eqMaxDB, b[i]+d))
+		m.cfg.EQBands, m.cfg.EQOn = append([]int(nil), b[:]...), true
+		m.applyEQ()
 	case "lang":
 		lang = ((lang+d)%len(langCodes) + len(langCodes)) % len(langCodes)
 		m.cfg.Lang = langCodes[lang]
@@ -166,10 +195,16 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "whatsnew", "eqOn", "eqPreset":
 		m.setChange(1)
+	case "eqBand": // Enter puts a band back to zero
+		i, _ := strconv.Atoi(r.id)
+		b := eqBands(m.cfg)
+		b[i] = 0
+		m.cfg.EQBands = append([]int(nil), b[:]...)
+		m.applyEQ()
 	case "color":
-		m.setEdit, m.setBuf = true, m.colorValue(r.id)
+		m.openPick(r.id)
 	case "key":
 		m.capture = r.id
 	case "act":
@@ -203,6 +238,10 @@ func (m *model) settingsKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.setStatus(okMsg(msg))
 		}
 		m.capture = ""
+		return m, nil
+	}
+	if m.pick {
+		m.pickKey(s)
 		return m, nil
 	}
 	// typing a #RRGGBB color
@@ -274,6 +313,16 @@ func (m *model) settingsMouse(z zone, ok bool, d int) {
 		m.moveSet(d)
 		return
 	}
+	if m.pick {
+		if ok && z.id == "pick" {
+			if x, y := z.v%100, z.v/100; x == m.pickX && y == m.pickY { // a second click on the same cell takes it
+				m.pickKey("enter")
+			} else {
+				m.pickX, m.pickY = x, y
+			}
+		}
+		return
+	}
 	if !ok || z.id != "set" {
 		return
 	}
@@ -292,6 +341,9 @@ func (m *model) viewSettings(bx, w, h int) string {
 // cells whose first cell is at screen (x, py). Scrolls by itself, registers the
 // click zones ("set"); the area it sits in must be declared with addArea("set", …).
 func (m *model) panelSettings(x, py, iw, ph int) []string {
+	if m.pick {
+		return m.panelPick(x, py, iw, ph)
+	}
 	rows := m.setRows()
 	view := ph - 2 // minus the hint lines
 	m.setOff = scroll(m.setCur, m.setOff, view)
@@ -382,6 +434,23 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.lowperfOn")
 			}
 			label, value = T("s.lowperf"), "‹ "+v+" ›"
+		case "whatsnew":
+			v := T("s.swOn")
+			if m.cfg.NoWhatsNew {
+				v = T("s.animOff")
+			}
+			label, value = T("s.whatsnew"), "‹ "+v+" ›"
+		case "eqOn":
+			v := T("s.animOff")
+			if m.cfg.EQOn {
+				v = T("s.swOn")
+			}
+			label, value = T("s.eqOn"), "‹ "+v+" ›"
+		case "eqPreset":
+			label, value = T("s.eqPreset"), "‹ "+T("s.eqp."+eqPresetID(m.cfg))+" ›"
+		case "eqBand":
+			bi, _ := strconv.Atoi(r.id)
+			label, value = "  "+eqFreqLabel(eqFreqs[bi]), eqSlider(eqBands(m.cfg)[bi], m.cfg.EQOn)
 		case "key":
 			label = T("a." + r.id)
 			if m.capture == r.id {
@@ -428,11 +497,21 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 // setAct runs a one-shot action row of the settings (Enter / click)
 func (m *model) setAct(id string) {
 	switch id {
+	case "news":
+		m.news, m.newsAll = true, true
 	case "link":
 		m.openLink()
 	case "unlink":
 		m.unlinkPhone()
 		m.moveSet(-1)
+	case "assoc":
+		if err := associateAudio(); err != nil {
+			m.setStatus(errMsg(T("s.assocErr") + ": " + err.Error()))
+		} else if isWindows {
+			m.setStatus(okMsg(T("s.assocWin")))
+		} else {
+			m.setStatus(okMsg(T("s.assocDone")))
+		}
 	case "shortcut":
 		if err := desktopShortcut(); err != nil {
 			m.setStatus(errMsg(T("s.shortcutErr") + ": " + err.Error()))

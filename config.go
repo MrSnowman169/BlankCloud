@@ -41,6 +41,10 @@ type Config struct {
 	DiscordNoPhrases   bool              `json:"discord_no_phrases,omitempty"` // no random phrase under the status
 	EQClassic          bool              `json:"eq_classic,omitempty"`         // old configs: true = classic equalizer
 	EQMode             string            `json:"eq_mode,omitempty"`            // visualizer: classic | bars | orb (Pulsar, default)
+	EQOn               bool              `json:"eq_on,omitempty"`              // sound equalizer on
+	EQBands            []int             `json:"eq_bands,omitempty"`           // its five bands, dB (−12 … +12)
+	SeenVersion        string            `json:"seen_version,omitempty"`       // the version whose "what's new" window was shown
+	NoWhatsNew         bool              `json:"no_whats_new,omitempty"`       // no "what's new" window after an update (important ones still show)
 	KaraokeSize        int               `json:"karaoke_size,omitempty"`       // lyrics size 1…4 (0 = 3)
 	ArtMode            int               `json:"art_mode,omitempty"`           // cover: 0 ASCII · 1 pixels
 	LinkToken          string            `json:"link_token,omitempty"`         // phone link: the secret inside the QR code

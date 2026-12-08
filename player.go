@@ -57,6 +57,7 @@ REWIND script-message blankcloud prev
 `
 
 const levelReq = 77 // request_id of the level polls
+const metaReq = 78  // request_id of the tags of a local file
 
 // The Windows media overlay (and the ⏭ ⏮ keys, which go through it) is driven by
 // mpv, and mpv switches "next" / "previous" off while its playlist holds a single
@@ -127,6 +128,7 @@ func NewPlayer(cfg *Config, send func(any)) (*Player, error) {
 	}
 	// loudness meter for the equalizer; it doesn't change the sound
 	p.send("af", "add", "@bcmeter:lavfi=[astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level+Peak_level]")
+	p.SetEQ(cfg.EQOn, eqBands(cfg))
 	go p.readLoop()
 	return p, nil
 }
@@ -208,6 +210,22 @@ func (p *Player) readLoop() {
 		if m.ReqID == levelReq {
 			if d, ok := m.Data.(map[string]any); ok {
 				p.ev(evLevel{metaDB(d, "lavfi.astats.Overall.RMS_level"), metaDB(d, "lavfi.astats.Overall.Peak_level")})
+			}
+			continue
+		}
+		if m.ReqID == metaReq {
+			if d, ok := m.Data.(map[string]any); ok {
+				tag := func(names ...string) string {
+					for k, v := range d {
+						for _, n := range names {
+							if s, ok := v.(string); ok && strings.EqualFold(k, n) && strings.TrimSpace(s) != "" {
+								return strings.TrimSpace(s)
+							}
+						}
+					}
+					return ""
+				}
+				p.ev(evMeta{tag("title"), tag("artist", "album_artist", "albumartist")})
 			}
 			continue
 		}

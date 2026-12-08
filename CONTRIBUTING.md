@@ -52,6 +52,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `tools/winres`, `rsrc_windows_*.syso` | the .exe icon; after changing `assets/icon.png` run `go run ./tools/winres` |
 | `player.go` | talks to mpv over JSON IPC |
 | `mpris*.go` | Linux media keys and the desktop's media widget (MPRIS over D-Bus) |
+| `extras.go`, `localart.go` | the sound equalizer, the accent color palette, the "what's new" window and update history; covers embedded in local files |
+| `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | local audio files and folders from the command line or the search line; registering the player as the app for audio files |
 | `link.go`, `linkview.go`, `i18n_link.go` | phone link: the local server for the Android app, pairing, remote commands, hand-over, the QR screen |
 | `shortcut_*.go` | the "desktop shortcut" action in the settings (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | the `blankcloud` / `bcd` commands and one-line installers |
@@ -124,6 +126,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `tools/winres`, `rsrc_windows_*.syso` | иконка .exe; после изменения `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | связь с mpv через JSON IPC |
 | `mpris*.go` | медиа-кнопки и медиа-виджет рабочего стола в Linux (MPRIS через D-Bus) |
+| `extras.go`, `localart.go` | эквалайзер звука, палитра акцентного цвета, окно «Что нового» и история обновлений; обложки из тегов локальных файлов |
+| `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | свои аудиофайлы и папки из командной строки или строки поиска; регистрация плеера как приложения для аудиофайлов |
 | `link.go`, `linkview.go`, `i18n_link.go` | связь с телефоном: локальный сервер для Android-приложения, привязка, команды пульта, передача трека, экран с QR |
 | `shortcut_*.go` | действие «ярлык на рабочем столе» в настройках (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команды `blankcloud` / `bcd` и установка одной командой |
@@ -196,6 +200,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `tools/winres`, `rsrc_windows_*.syso` | іконка .exe; після зміни `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | зв'язок із mpv через JSON IPC |
 | `mpris*.go` | медіа-кнопки та медіа-віджет робочого столу в Linux (MPRIS через D-Bus) |
+| `extras.go`, `localart.go` | еквалайзер звуку, палітра акцентного кольору, вікно «Що нового» та історія оновлень; обкладинки з тегів локальних файлів |
+| `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | свої аудіофайли й папки з командного рядка або рядка пошуку; реєстрація плеєра як застосунку для аудіофайлів |
 | `link.go`, `linkview.go`, `i18n_link.go` | зв'язок із телефоном: локальний сервер для Android-застосунку, прив'язка, команди пульта, передача треку, екран із QR |
 | `shortcut_*.go` | дія «ярлик на робочому столі» в налаштуваннях (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команди `blankcloud` / `bcd` і встановлення однією командою |

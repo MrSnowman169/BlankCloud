@@ -129,6 +129,12 @@ type model struct {
 	settings bool // Z screen
 	setCur   int
 	setOff   int
+	pick     bool // the palette of a color is open
+	pickID   string
+	pickX    int
+	pickY    int
+	news     bool // the "what's new" window
+	newsAll  bool // … opened from the settings: the last three releases
 	setEdit  bool // typing a color
 	setBuf   string
 	capture  string // action waiting for its new key
@@ -277,6 +283,14 @@ func (m *model) loadCover(t Track) tea.Cmd {
 		return nil
 	}
 	m.coverKey = key
+	if isLocal(t) { // the picture inside the file's tags, or cover.jpg next to it
+		return func() tea.Msg {
+			if c := localCover(t.URL); c != nil {
+				return coverMsg{key: key, c: c}
+			}
+			return coverMsg{key: key, c: defaultCover()}
+		}
+	}
 	needFix := t.SpID != "" || (t.Source == "sc" && t.Cover == "")
 	if t.Cover == "" && !needFix {
 		m.cover = defaultCover()
@@ -460,6 +474,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case evStart:
 		m.errRun = 0
 		m.loading = false
+		if m.player != nil && m.qIdx >= 0 && m.qIdx < len(m.queue) && isLocal(m.queue[m.qIdx]) {
+			m.player.sendReq(metaReq, "get_property", "metadata")
+		}
 		if m.linkSeek > 0 && m.player != nil {
 			m.player.SeekAbs(m.linkSeek)
 			m.linkSeek = 0
@@ -544,6 +561,29 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.more = &moreState{list: m.search, src: msg.src, q: msg.q, token: msg.more, n: msg.asked}
 		}
 		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
+	case openFilesMsg:
+		if msg.p == nil {
+			m.setStatus(errMsg(T("noAudio")))
+			break
+		}
+		m.showList(msg.p)
+		m.more = nil
+		return m, m.playFrom(msg.p, 0)
+	case evMeta: // tags of a local file replace what its name said
+		if m.qIdx >= 0 && m.qIdx < len(m.queue) && isLocal(m.queue[m.qIdx]) && msg.Title != "" {
+			t := &m.queue[m.qIdx]
+			old := trackKey(*t)
+			t.Title = sanitize(trunc(msg.Title, 300))
+			if msg.Artist != "" {
+				t.Artist = sanitize(trunc(msg.Artist, 300))
+			}
+			if m.coverKey == old {
+				m.coverKey = trackKey(*t)
+			}
+			if m.player != nil {
+				m.player.SetTitle(t.Display())
+			}
+		}
 	case lyricsMsg:
 		m.lyr[msg.key] = msg.l
 	case listArtMsg:
@@ -624,6 +664,10 @@ func (m *model) areaAt(x, y int) string {
 
 func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if e.Action != tea.MouseActionPress || m.anim != nil {
+		return m, nil
+	}
+	if m.news {
+		m.news = false
 		return m, nil
 	}
 	if m.help {
@@ -766,6 +810,10 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if time.Since(m.linkOpened) > 600*time.Millisecond {
 			m.closeLink()
 		}
+		return m, nil
+	}
+	if m.news {
+		m.news = false
 		return m, nil
 	}
 	if m.input != inNone {
@@ -1091,6 +1139,9 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 				m.focus = 1
 				return m, nil
 			}
+			if p, ok := pathExists(q); ok { // a file or a folder of this computer
+				return m, func() tea.Msg { return openFilesMsg{localPlaylist([]string{p})} }
+			}
 			if m.cfg.SearchSrc != src { // the source you actually searched with becomes the default
 				m.cfg.SearchSrc = src
 				m.cfg.Save()
@@ -1134,6 +1185,9 @@ func (m *model) View() string {
 	}
 	st := curStyle(m.cfg)
 	var out string
+	if m.news && m.anim == nil {
+		return m.viewNews(W, m.h)
+	}
 	if m.linkScreen && m.anim == nil {
 		return m.viewLink(W, m.h)
 	}
@@ -1428,6 +1482,11 @@ func (m *model) panelPlaylists(x, y, iw, rows int) []string {
 
 func (m *model) viewTracks(bx, w, h int) string {
 	title, lines := m.panelTracks(bx+1, 2, w-2, h-2)
+	if pl := m.curList(); pl != nil && m.input != inAddTo {
+		if d := listDur(pl.Tracks); d != "" && lipgloss.Width(title)+len(d)+8 < w {
+			title += " · " + d
+		}
+	}
 	return box(title, lines, w, h, m.focus == 1 || m.input == inAddTo)
 }
 
