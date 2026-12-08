@@ -30,7 +30,7 @@ func (m *model) toggleKaraoke() {
 // lyricsCmd loads the lyrics of the playing track while the karaoke is open
 func (m *model) lyricsCmd() tea.Cmd {
 	np := m.nowPlaying()
-	if !m.karaoke || np == nil {
+	if (!m.karaoke && time.Since(m.linkLyr) > 30*time.Second) || np == nil {
 		return nil
 	}
 	key := trackKey(*np)
@@ -145,29 +145,35 @@ func (m *model) viewKaraoke(W, H int) string {
 	left := box("KARAOKE", lines, lw, H, false)
 
 	// right: lyrics
-	rIW := rw - 2
-	var ll []string
-	rows := H - 2
+	title2, ll := m.lyricsPanel(rw-2, H-2)
+	right := box(title2, ll, rw, H, true)
+	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+}
+
+// lyricsPanel: the lyrics of the playing track for an area w × rows cells, the
+// line being sung big and kept in the middle (or a note: nothing plays, loading,
+// no lyrics); title is the caption of the panel.
+func (m *model) lyricsPanel(w, rows int) (title string, ll []string) {
+	t := m.nowPlaying()
 	var l *lyrics
 	if t != nil {
 		l = m.lyr[trackKey(*t)]
 	}
 	switch {
 	case t == nil:
-		ll = m.lyricNote(rows, rIW, T("karaokeIdle"))
+		ll = m.lyricNote(rows, w, T("karaokeIdle"))
 	case l == nil:
-		ll = m.lyricNote(rows, rIW, spinner()+" "+T("lyricsLoading"))
+		ll = m.lyricNote(rows, w, spinner()+" "+T("lyricsLoading"))
 	case len(l.lines) == 0:
-		ll = m.lyricNote(rows, rIW, T("lyricsNone"))
+		ll = m.lyricNote(rows, w, T("lyricsNone"))
 	default:
-		ll = m.viewLyrics(l, rIW, rows)
+		ll = m.viewLyrics(l, w, rows)
 	}
-	title2 := "LYRICS · ↑↓ " + T("lyrSizeHint")
+	title = "LYRICS · ↑↓ " + T("lyrSizeHint")
 	if l != nil && len(l.lines) > 0 && !l.synced {
-		title2 = "LYRICS · " + T("lyricsPlain") + " · ↑↓ " + T("lyrSizeHint")
+		title = "LYRICS · " + T("lyricsPlain") + " · ↑↓ " + T("lyrSizeHint")
 	}
-	right := box(title2, ll, rw, H, true)
-	return lipgloss.JoinHorizontal(lipgloss.Top, left, right)
+	return title, ll
 }
 
 func (m *model) lyricNote(rows, w int, s string) []string {

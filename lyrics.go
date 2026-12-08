@@ -45,15 +45,18 @@ func fetchLyrics(t Track, dur float64) (*lyrics, error) {
 		q.Set("duration", strconv.Itoa(int(dur+0.5)))
 	}
 	var e lrcEntry
+	// some records hold a single line: such a stub does not stop the search for a full text
+	full := func(x *lrcEntry) bool { return strings.Count(x.Synced, "\n") >= 3 || strings.Count(x.Plain, "\n") >= 3 }
 	if getJSON("https://lrclib.net/api/get?"+q.Encode(), hdr, &e) == nil && (e.Synced != "" || e.Plain != "") {
 		best = &e
-	} else {
+	}
+	if best == nil || !full(best) {
 		var list []lrcEntry
 		if getJSON("https://lrclib.net/api/search?"+url.Values{"artist_name": {artist}, "track_name": {title}}.Encode(), hdr, &list) == nil {
 			score := math.Inf(1)
 			for i := range list {
 				x := &list[i]
-				if x.Synced == "" && x.Plain == "" {
+				if (x.Synced == "" && x.Plain == "") || !full(x) {
 					continue
 				}
 				s := 0.0

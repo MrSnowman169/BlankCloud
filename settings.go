@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// Settings screen (Z): theme, custom theme colors, language, key bindings.
+// Settings screen (Z): interface style, theme, custom theme colors, language, key bindings.
 // Every change is applied live and saved to config.json right away.
 
 type setRow struct {
@@ -17,7 +17,7 @@ type setRow struct {
 }
 
 func (m *model) setRows() []setRow {
-	r := []setRow{{"hdr", "s.hTheme"}, {"theme", ""}, {"cmode", ""}}
+	r := []setRow{{"hdr", "s.hStyle"}, {"style", ""}, {"hdr", "s.hTheme"}, {"theme", ""}, {"cmode", ""}}
 	if m.cfg.Custom.Mode == "manual" {
 		for _, k := range customColorKeys {
 			r = append(r, setRow{"color", k})
@@ -32,7 +32,15 @@ func (m *model) setRows() []setRow {
 	for _, a := range actions {
 		r = append(r, setRow{"key", a.id})
 	}
-	return append(r, setRow{"reset", ""})
+	r = append(r, setRow{"reset", ""}, setRow{"hdr", "s.hSystem"})
+	r = append(r, setRow{"act", "link"})
+	if m.cfg.LinkPhone != "" {
+		r = append(r, setRow{"act", "unlink"})
+	}
+	if isWindows {
+		r = append(r, setRow{"act", "shortcut"})
+	}
+	return r
 }
 
 func (m *model) openSettings() {
@@ -99,6 +107,9 @@ func (m *model) setColor(id, hex string) {
 // change: ←/→ on a row
 func (m *model) setChange(d int) {
 	switch m.curSetRow().kind {
+	case "style":
+		m.cfg.Style = stepStyle(m.cfg, d)
+		m.saveCfg()
 	case "theme":
 		applyTheme(stepTheme(d))
 		m.cfg.Theme = th.Name
@@ -155,12 +166,14 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf":
 		m.setChange(1)
 	case "color":
 		m.setEdit, m.setBuf = true, m.colorValue(r.id)
 	case "key":
 		m.capture = r.id
+	case "act":
+		m.setAct(r.id)
 	case "reset":
 		loadKeys(nil)
 		m.cfg.Keys = nil
@@ -272,23 +285,31 @@ func (m *model) settingsMouse(z zone, ok bool, d int) {
 }
 
 func (m *model) viewSettings(bx, w, h int) string {
-	iw := w - 2
+	return box("SETTINGS", m.panelSettings(bx+1, 2, w-2, h-2), w, h, true)
+}
+
+// panelSettings: the settings list with its two hint lines for an area iw × ph
+// cells whose first cell is at screen (x, py). Scrolls by itself, registers the
+// click zones ("set"); the area it sits in must be declared with addArea("set", …).
+func (m *model) panelSettings(x, py, iw, ph int) []string {
 	rows := m.setRows()
-	view := h - 2 - 2 // box content minus the hint lines
+	view := ph - 2 // minus the hint lines
 	m.setOff = scroll(m.setCur, m.setOff, view)
 	lw := min(28, iw/2)
 	cur := stB.Render("█")
 	var lines []string
 	for i := m.setOff; i < len(rows) && len(lines) < view; i++ {
 		r := rows[i]
-		y := 2 + len(lines)
+		y := py + len(lines)
 		if r.kind == "hdr" {
 			lines = append(lines, " "+stB.Bold(true).Render(G.Dia+" "+T(r.id)))
 			continue
 		}
-		m.addZone(bx+1, y, iw, 1, "set", i, "")
+		m.addZone(x, y, iw, 1, "set", i, "")
 		label, value := "", ""
 		switch r.kind {
+		case "style":
+			label, value = T("s.style"), "‹ "+curStyle(m.cfg).name+" ›"
 		case "theme":
 			label, value = T("s.theme"), "‹ "+th.Name+" ›"
 		case "cmode":
@@ -330,6 +351,9 @@ func (m *model) viewSettings(bx, w, h int) string {
 				off = m.cfg.NoOutro
 			}
 			v := T("s.animOn")
+			if curStyle(m.cfg).anim != nil { // one greeting / farewell, drawn in that style
+				v = T("s.animOnStyle")
+			}
 			if off {
 				v = T("s.animOff")
 			}
@@ -371,6 +395,11 @@ func (m *model) viewSettings(bx, w, h int) string {
 			}
 		case "reset":
 			label = T("s.reset")
+		case "act":
+			label, value = T("s.act."+r.id), stDim.Render("Enter")
+			if r.id == "link" && m.cfg.LinkPhone != "" {
+				value = stPlay.Render(G.Star+" "+trunc(m.cfg.LinkPhoneName, 24)) + stDim.Render(" · Enter")
+			}
 		}
 		mark, lst := "  ", stText
 		if i == m.setCur {
@@ -393,5 +422,22 @@ func (m *model) viewSettings(bx, w, h int) string {
 	}
 	credit := "Made by MrSnowman"
 	lines = append(lines, stDim.Render(" "+trunc(hint, iw-2)), stDeep(strings.Repeat(" ", max(0, (iw-len(credit))/2)))+grad(credit, th.C, th.B))
-	return box("SETTINGS", lines, w, h, true)
+	return lines
+}
+
+// setAct runs a one-shot action row of the settings (Enter / click)
+func (m *model) setAct(id string) {
+	switch id {
+	case "link":
+		m.openLink()
+	case "unlink":
+		m.unlinkPhone()
+		m.moveSet(-1)
+	case "shortcut":
+		if err := desktopShortcut(); err != nil {
+			m.setStatus(errMsg(T("s.shortcutErr") + ": " + err.Error()))
+		} else {
+			m.setStatus(okMsg(T("s.shortcutDone")))
+		}
+	}
 }

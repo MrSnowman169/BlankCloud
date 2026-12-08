@@ -23,6 +23,7 @@ type Config struct {
 	SoundCloudClientID string            `json:"soundcloud_client_id"`
 	MpvPath            string            `json:"mpv_path,omitempty"`
 	Volume             int               `json:"volume"`
+	Style              string            `json:"style,omitempty"` // interface style: legacy (default) | retro | cyber | zen | cosmos
 	Theme              string            `json:"theme,omitempty"`
 	Lang               string            `json:"lang,omitempty"`
 	Custom             CustomTheme       `json:"custom_theme,omitempty"`
@@ -42,6 +43,9 @@ type Config struct {
 	EQMode             string            `json:"eq_mode,omitempty"`            // visualizer: classic | bars | orb (Pulsar, default)
 	KaraokeSize        int               `json:"karaoke_size,omitempty"`       // lyrics size 1…4 (0 = 3)
 	ArtMode            int               `json:"art_mode,omitempty"`           // cover: 0 ASCII · 1 pixels
+	LinkToken          string            `json:"link_token,omitempty"`         // phone link: the secret inside the QR code
+	LinkPhone          string            `json:"link_phone,omitempty"`         // id of the one paired phone
+	LinkPhoneName      string            `json:"link_phone_name,omitempty"`
 	SetupDone          bool              `json:"setup_done"`
 }
 

@@ -13,7 +13,7 @@ var actions = []action{
 	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"repeat", "r"},
 	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "f"}, {"add", "a"},
 	{"delete", "d"}, {"artist", "e"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
-	{"karaoke", "`"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},
+	{"karaoke", "`"}, {"phone", "h"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},
 }
 
 // extra keys that work as long as the user didn't bind them to something else

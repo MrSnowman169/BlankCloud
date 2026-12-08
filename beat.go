@@ -161,6 +161,21 @@ func (m *model) onMedia(e evMedia) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// onSkip: ⏭ / ⏮ of the system media overlay. mpv has already left the track, so
+// "previous" can't seek back inside it: late in a track it starts the track again.
+func (m *model) onSkip(d int) (tea.Model, tea.Cmd) {
+	if len(m.queue) == 0 || m.qIdx >= len(m.queue) {
+		return m, nil
+	}
+	if d > 0 {
+		return m.doAction("next")
+	}
+	if m.pos > 4 {
+		return m, m.start()
+	}
+	return m, m.prev()
+}
+
 // ---------- Pulsar: the round visualizer ----------
 
 // orbClock is the time source of the Pulsar's motion (tests pin it)

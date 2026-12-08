@@ -40,6 +40,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ui.go` | the interface: layout, lists, player panel, mouse, actions |
 | `keys.go` | rebindable actions and their default keys |
 | `settings.go` | the settings screen (`Z`) |
+| `styles.go`, `style_*.go`, `anim_*.go` | interface styles: the list, each style's screen and its greeting / farewell |
 | `theme.go` | built-in themes, custom theme generator, glyph sets for old consoles |
 | `i18n.go`, `i18n_settings.go` | all texts in Russian, Ukrainian and English |
 | `cover.go` | the spinning ASCII cover |
@@ -50,6 +51,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `icon_windows.go`, `assets/icon.png` | the app icon in the window title / Alt+Tab |
 | `tools/winres`, `rsrc_windows_*.syso` | the .exe icon; after changing `assets/icon.png` run `go run ./tools/winres` |
 | `player.go` | talks to mpv over JSON IPC |
+| `mpris*.go` | Linux media keys and the desktop's media widget (MPRIS over D-Bus) |
+| `link.go`, `linkview.go`, `i18n_link.go` | phone link: the local server for the Android app, pairing, remote commands, hand-over, the QR screen |
+| `shortcut_*.go` | the "desktop shortcut" action in the settings (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | the `blankcloud` / `bcd` commands and one-line installers |
 
 Typical changes:
@@ -108,6 +112,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ui.go` | интерфейс: раскладка, списки, панель плеера, мышь, действия |
 | `keys.go` | действия, которые можно переназначать, и их клавиши по умолчанию |
 | `settings.go` | экран настроек (`Z`) |
+| `styles.go`, `style_*.go`, `anim_*.go` | стили интерфейса: список, экран каждого стиля и его приветствие / прощание |
 | `theme.go` | встроенные темы, генератор своей темы, символы для старой консоли |
 | `i18n.go`, `i18n_settings.go` | все тексты на русском, украинском и английском |
 | `cover.go` | крутящаяся ASCII-обложка |
@@ -118,6 +123,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `icon_windows.go`, `assets/icon.png` | иконка программы в заголовке окна и Alt+Tab |
 | `tools/winres`, `rsrc_windows_*.syso` | иконка .exe; после изменения `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | связь с mpv через JSON IPC |
+| `mpris*.go` | медиа-кнопки и медиа-виджет рабочего стола в Linux (MPRIS через D-Bus) |
+| `link.go`, `linkview.go`, `i18n_link.go` | связь с телефоном: локальный сервер для Android-приложения, привязка, команды пульта, передача трека, экран с QR |
+| `shortcut_*.go` | действие «ярлык на рабочем столе» в настройках (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команды `blankcloud` / `bcd` и установка одной командой |
 
 Типичные изменения:
@@ -176,6 +184,7 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `ui.go` | інтерфейс: розкладка, списки, панель плеєра, миша, дії |
 | `keys.go` | дії, які можна перепризначати, та їхні типові клавіші |
 | `settings.go` | екран налаштувань (`Z`) |
+| `styles.go`, `style_*.go`, `anim_*.go` | стилі інтерфейсу: список, екран кожного стилю та його привітання / прощання |
 | `theme.go` | вбудовані теми, генератор своєї теми, символи для старої консолі |
 | `i18n.go`, `i18n_settings.go` | усі тексти російською, українською та англійською |
 | `cover.go` | обертова ASCII-обкладинка |
@@ -186,6 +195,9 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `icon_windows.go`, `assets/icon.png` | іконка програми в заголовку вікна та Alt+Tab |
 | `tools/winres`, `rsrc_windows_*.syso` | іконка .exe; після зміни `assets/icon.png` запусти `go run ./tools/winres` |
 | `player.go` | зв'язок із mpv через JSON IPC |
+| `mpris*.go` | медіа-кнопки та медіа-віджет робочого столу в Linux (MPRIS через D-Bus) |
+| `link.go`, `linkview.go`, `i18n_link.go` | зв'язок із телефоном: локальний сервер для Android-застосунку, прив'язка, команди пульта, передача треку, екран із QR |
+| `shortcut_*.go` | дія «ярлик на робочому столі» в налаштуваннях (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команди `blankcloud` / `bcd` і встановлення однією командою |
 
 Типові зміни:

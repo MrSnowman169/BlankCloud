@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -23,6 +24,7 @@ type Player struct {
 	conn io.ReadWriteCloser
 	mu   sync.Mutex
 	ev   func(any)
+	load atomic.Int64 // number of the last Load (ties the playlist entries to it)
 }
 
 type evProp struct {
@@ -34,6 +36,10 @@ type evStart struct{}
 
 // evMedia: a media key (keyboard, headset, the Windows media overlay) → "next" | "prev" | "toggle" | "play" | "pause" | "stop"
 type evMedia string
+
+// evSkip: mpv itself left the track, because ⏭ (+1) or ⏮ (-1) was pressed in the
+// system media overlay (see Load)
+type evSkip int
 
 // evLevel: loudness of the audio being played, for the beat-driven equalizer
 type evLevel struct{ RMS, Peak float64 }
@@ -51,6 +57,22 @@ REWIND script-message blankcloud prev
 `
 
 const levelReq = 77 // request_id of the level polls
+
+// The Windows media overlay (and the ⏭ ⏮ keys, which go through it) is driven by
+// mpv, and mpv switches "next" / "previous" off while its playlist holds a single
+// file; when they are on, it runs playlist-next / playlist-prev by itself. So the
+// track sits between two placeholder entries: mpv stepping onto one of them means
+// the button was pressed. The placeholders are never played.
+var plSentinels = isWindows
+
+const (
+	loadReqBase  = 1000 // request_ids of Load: loadReqBase + 4·n + (0 track · 1 next · 2 prev)
+	sentinelNext = "blankcloud-next"
+	sentinelPrev = "blankcloud-prev"
+)
+
+// loadRef: which Load a playlist entry belongs to and what it is (0 track · 1 next · 2 prev)
+type loadRef struct{ n, kind int }
 
 func NewPlayer(cfg *Config, send func(any)) (*Player, error) {
 	mpv := findBin("mpv", cfg.MpvPath)
@@ -124,8 +146,15 @@ func supportedOpts(mpv string, opts ...string) []string {
 	return res
 }
 
-func (p *Player) send(args ...any) {
-	b, _ := json.Marshal(map[string]any{"command": args})
+func (p *Player) send(args ...any) { p.sendReq(0, args...) }
+
+// sendReq: a command whose answer comes back with this request_id (0 = no id)
+func (p *Player) sendReq(id int, args ...any) {
+	msg := map[string]any{"command": args}
+	if id != 0 {
+		msg["request_id"] = id
+	}
+	b, _ := json.Marshal(msg)
 	b = append(b, '\n')
 	p.mu.Lock()
 	p.conn.Write(b)
@@ -135,6 +164,8 @@ func (p *Player) send(args ...any) {
 func (p *Player) readLoop() {
 	sc := bufio.NewScanner(p.conn)
 	sc.Buffer(make([]byte, 64*1024), 1<<20)
+	entries := map[int]loadRef{} // playlist_entry_id → what it is
+	over := map[int]bool{}       // Loads whose placeholders no longer count
 	for sc.Scan() {
 		var m struct {
 			Event  string   `json:"event"`
@@ -143,9 +174,36 @@ func (p *Player) readLoop() {
 			Reason string   `json:"reason"`
 			Args   []string `json:"args"`
 			ReqID  int      `json:"request_id"`
+			Entry  int      `json:"playlist_entry_id"`
 		}
 		if json.Unmarshal(sc.Bytes(), &m) != nil {
 			continue
+		}
+		if m.ReqID >= loadReqBase { // answer to a loadfile of Load: remember what the entry is
+			if id, ok := dig(m.Data, "playlist_entry_id").(float64); ok {
+				ref := loadRef{(m.ReqID - loadReqBase) / 4, (m.ReqID - loadReqBase) % 4}
+				entries[int(id)] = ref
+				for k, r := range entries { // entries of long gone tracks
+					if r.n < ref.n-8 {
+						delete(entries, k)
+						delete(over, r.n)
+					}
+				}
+			}
+			continue
+		}
+		if ref, ok := entries[m.Entry]; ok && (m.Event == "start-file" || m.Event == "end-file") {
+			switch {
+			case ref.kind == 0 && m.Event == "end-file" && m.Reason != "stop":
+				over[ref.n] = true // the track ended by itself: mpv moving on is not a button press
+			case ref.kind != 0 && m.Event == "start-file" && !over[ref.n]:
+				over[ref.n] = true
+				p.send("stop") // drop the placeholders before mpv returns to the track
+				p.ev(evSkip(3 - 2*ref.kind))
+			}
+			if ref.kind != 0 {
+				continue // a placeholder failing to open is not a playback error
+			}
 		}
 		if m.ReqID == levelReq {
 			if d, ok := m.Data.(map[string]any); ok {
@@ -168,7 +226,17 @@ func (p *Player) readLoop() {
 	}
 }
 
-func (p *Player) Load(url string) { p.send("loadfile", url, "replace") }
+func (p *Player) Load(url string) {
+	if !plSentinels {
+		p.send("loadfile", url, "replace")
+		return
+	}
+	id := loadReqBase + 4*int(p.load.Add(1))
+	p.sendReq(id, "loadfile", url, "replace")
+	p.sendReq(id+1, "loadfile", sentinelNext, "append")
+	p.sendReq(id+2, "loadfile", sentinelPrev, "append")
+	p.send("playlist-move", 2, 0) // [prev, track, next], the track keeps playing
+}
 
 // SetTitle: the name the system media overlay shows (instead of the stream url)
 func (p *Player) SetTitle(t string) { p.send("set_property", "force-media-title", t) }

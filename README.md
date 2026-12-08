@@ -9,7 +9,7 @@
 ```
 
 **A terminal music player in Y2K Digital style.**
-No ads, no browser, ~25 MB of RAM.
+No ads, no browser — fast and handy, all from the keyboard or the mouse.
 
 Your music. Your terminal. Your performance.
 
@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%201.01-A6F0C8?style=for-the-badge" alt="🆕 New in 1.01"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.12-A6F0C8?style=for-the-badge" alt="🆕 New in 2.12"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -29,12 +29,14 @@ Your music. Your terminal. Your performance.
 <a href="#playback"><img src="https://img.shields.io/badge/%E2%96%B6%20Playback-C6B4FF?style=for-the-badge" alt="▶ Playback"></a>
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20Mouse-A6F0C8?style=for-the-badge" alt="🖱 Mouse"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20Themes-FFB48C?style=for-the-badge" alt="🎨 Themes"></a>
+<a href="#styles"><img src="https://img.shields.io/badge/%F0%9F%96%BC%20Styles-8FD3FF?style=for-the-badge" alt="🖼 Styles"></a>
 <a href="#settings"><img src="https://img.shields.io/badge/%E2%9A%99%20Settings-FF8FB1?style=for-the-badge" alt="⚙ Settings"></a>
 <a href="#discord"><img src="https://img.shields.io/badge/%F0%9F%8E%AE%20Discord-C6B4FF?style=for-the-badge" alt="🎮 Discord"></a>
 <a href="#updates"><img src="https://img.shields.io/badge/%F0%9F%94%84%20Updates-A6F0C8?style=for-the-badge" alt="🔄 Updates"></a>
 <a href="#languages"><img src="https://img.shields.io/badge/%F0%9F%8C%90%20Languages-8FD3FF?style=for-the-badge" alt="🌐 Languages"></a>
 <a href="#keys"><img src="https://img.shields.io/badge/%E2%8C%A8%20Keys-C6B4FF?style=for-the-badge" alt="⌨ Keys"></a>
-<a href="#lightweight"><img src="https://img.shields.io/badge/%E2%9A%A1%20Lightweight-A6F0C8?style=for-the-badge" alt="⚡ Lightweight"></a>
+<a href="#phone"><img src="https://img.shields.io/badge/%F0%9F%93%B1%20Phone-FFB48C?style=for-the-badge" alt="📱 Phone"></a>
+<a href="#speed"><img src="https://img.shields.io/badge/%E2%9A%A1%20Speed-A6F0C8?style=for-the-badge" alt="⚡ Speed"></a>
 <a href="#install"><img src="https://img.shields.io/badge/%F0%9F%92%BE%20Install-FFB48C?style=for-the-badge" alt="💾 Install"></a>
 <a href="#faq"><img src="https://img.shields.io/badge/%E2%9D%93%20FAQ-FF8FB1?style=for-the-badge" alt="❓ FAQ"></a>
 </p>
@@ -47,12 +49,13 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v1.01
+### 🆕 New in v2.12
 
-- 🎮 **Discord status is on by default**, with a random line for each track (ten of them, in your interface language) and a button to this project. Switch off the activity or only the phrases in **Settings → Discord**.
-- 🐢 **Low-perf mode** (**Settings**, off by default): no animations at all. The cover stays still, colors don't fade, there is no greeting or farewell, the visualizer freezes, and the screen redraws less often.
-- 🔄 Automatic updates (from 1.00) stay: the player checks GitHub at start and installs new versions by itself; switch that off in **Settings**.
-- 🔢 **Version numbers**: `1.01`, where the first number is the main version and the last two are the update number.
+- 🖼 **Four new interface styles** besides Legacy: **Retro**, **Cyberpunk**, **Zen** and **Cosmos**. Each has its own layout, karaoke screen and start / exit animation; switch in **Settings → Interface style** ([Styles](#styles)).
+- 📱 **Phone**: the new Android app [BlankCloud-mobile](https://github.com/MrSnowman169/BlankCloud-mobile) is a remote and a karaoke screen for this player, and one key (`h`) moves the track to the phone with its position and queue ([Phone](#phone)).
+- ⏯ **Media keys on Linux**: play / pause, next and previous on the keyboard and headphones, and the track shows in the desktop's media widget.
+- 🔗 On Windows, **Settings → Create a desktop shortcut**.
+- 🎙 Karaoke no longer stops at a one-line stub: the player looks further for the full lyrics.
 
 <p align="center"><img src="docs/greeting.gif" alt="The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights" width="900"><br><sub>The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights</sub></p>
 
@@ -237,7 +240,7 @@ Like "My Wave": press `W` and similar music plays forever.
 - Pause, next and previous track, seek ±5 s, **volume 0–200** (above 100 is amplification — louder, but may distort).
 - **Shuffle** and **Repeat**: off / all (the list again) / one / **`≈ SIM`**: after the end, similar tracks (a wave of the list). The choice is remembered.
 - **Pulsar — a round visualizer that lives to the beat**: next to the player buttons, a glowing ring breathes with the real loudness of the music (mpv measures it), twelve rays follow the frequency bands and the core flashes on every kick; on pause it calms down to a dim ring. Prefer bars? In `Z` pick the beat-driven two-row bars or the old classic ones.
-- **Media keys work**: ⏯ ⏭ ⏮ on the keyboard, headphones, and in the Windows media overlay (it shows the real track name).
+- **Media keys work**: ⏯ ⏭ ⏮ on the keyboard, headphones, in the Windows media overlay and in the Linux desktop's media widget (MPRIS; both show the real track name).
 - **Instant track switching**: the next track's stream is prepared in advance, so switching takes under a second.
 - Broken or removed tracks are skipped automatically.
 - Closing the window with X closes mpv too — music never keeps playing invisibly.
@@ -264,20 +267,44 @@ Like "My Wave": press `W` and similar music plays forever.
 
 <p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
 
+<a name="styles"></a>
+### 🖼 Interface styles
+
+A style is the whole look of the program: its own layout, frames, effects, karaoke screen and its own start and exit animation. It is switched **only in the settings** (`Z` → *Interface style*) and works with every theme: the colors come from it.
+
+| Style | What it is |
+|---|---|
+| **Legacy** (default) | the BlankCloud you know: player on the left, playlists in the middle, tracks on the right |
+| **Retro** | a late-80s computer: two panes like a file manager, a cassette deck at the bottom with turning reels and level meters, CRT scanlines. Start-up is a tube switching on and a program loading from tape |
+| **Cyberpunk** | a netrunner's HUD: no frames, playlists as a channel strip on top, tracks as a data stream, the cover as a hologram with a scanning beam, glitches. Start-up is "jacking in", exit is a lost signal |
+| **Zen** | ink and paper: one column in the middle, an ensō circle with the cover inside, lots of empty space, nothing blinks. Start-up is a brush drawing the circle |
+| **Cosmos** | an observatory: the track is a planet in the centre with an orbit and a moon instead of a progress bar, playlists and tracks at the sides, a starry sky. Start-up is dropping out of hyperspace |
+
+<p align="center"><img src="docs/style-retro.png" alt="Retro: a cassette deck, level meters and a file-manager layout" width="900"><br><sub>Retro: a cassette deck, level meters and a file-manager layout</sub></p>
+
+<p align="center"><img src="docs/style-cyber.png" alt="Cyberpunk: a netrunner's HUD with a holographic cover" width="900"><br><sub>Cyberpunk: a netrunner's HUD with a holographic cover</sub></p>
+
+<p align="center"><img src="docs/style-zen.png" alt="Zen: one quiet column and an ensō circle" width="900"><br><sub>Zen: one quiet column and an ensō circle</sub></p>
+
+<p align="center"><img src="docs/style-cosmos.png" alt="Cosmos: the track is a planet with an orbit instead of a progress bar" width="900"><br><sub>Cosmos: the track is a planet with an orbit instead of a progress bar</sub></p>
+
 <a name="settings"></a>
 ### ⚙ Settings (`Z`)
 
 Every change applies live and is saved right away:
+- **interface style**: Legacy / Retro / Cyberpunk / Zen / Cosmos ([Styles](#styles));
 - theme and the **custom theme** (auto from one accent color, or every color by hand);
 - **cover spin speed** ×0.1 … ×10;
 - **junk filter** for search on / off;
 - **visualizer**: **Pulsar** (round, default) / bars to the beat / classic bars;
 - **search results shown**: 10 / 20 / **30** / 40 / all (the list loads more while you scroll);
-- **start and exit animations** (three of each, picked at random, 1–2 s; any key skips) — each can be switched off;
+- **start and exit animations** (Legacy has three of each, picked at random; every other style has its own; 1–3 s, any key skips) — each can be switched off;
 - **Discord**: activity and phrases on / off ([Discord](#discord));
 - **low-perf** mode: no animations at all, for slow terminals ([Settings](#settings));
 - **auto-update** on / off ([Updates](#updates));
 - **language**;
+- **link phone** (QR code) / unlink ([Phone](#phone));
+- on Windows: **create a desktop shortcut** that starts the player;
 - **every key can be rebound**: Enter on an action, then press the new key. A taken key swaps with the other action; bindings work on the Cyrillic layout too. "Reset keys" brings the defaults back.
 
 At the bottom — *Made by MrSnowman*.
@@ -289,11 +316,24 @@ At the bottom — *Made by MrSnowman*.
 
 Русский, Українська and English — the whole interface, the setup wizard and the help. Switch with `L` or in the settings; on the first run the system language is suggested.
 
-<a name="lightweight"></a>
-### ⚡ Lightweight
+<a name="phone"></a>
+### 📱 Phone: remote, karaoke screen and "continue on the phone"
 
-- The player itself uses about **15–25 MB of RAM**, mpv about 30–40 MB while playing. Far less than the official clients.
-- A single ~9 MB executable, no installers, no background services, no ads, no telemetry.
+BlankCloud has an Android app — [BlankCloud-mobile](https://github.com/MrSnowman169/BlankCloud-mobile). The two find each other over your home Wi-Fi, nothing goes through any server.
+
+- **Link**: Settings (`Z`) → **Link phone**. A QR code fills the whole window; scan it in the app (or type the code shown under it). The link to the APK is right below the code.
+- **One phone per computer.** Linking a new one replaces the old one; "Unlink phone" in the settings forgets it. A phone can remember as many computers as you like.
+- **Keys travel by themselves**: if the phone has no YouTube API key or SoundCloud client id, it receives yours when it connects. Playlists can be copied to the phone in one tap.
+- **Remote**: play / pause, next / previous, seek, volume, ♥, shuffle, repeat, wave, the queue with what was and what comes next, your playlists and search — all from the phone, upright or on its side. The remote wears the theme and style of the computer.
+- **Karaoke station**: the phone shows the lyrics of what the computer plays, line by line, like the karaoke screen here.
+- **Continue on the phone** (`h`, rebindable): the track moves to the phone with its position, queue, wave and repeat mode, and the computer pauses. If the phone is off or the app is closed, the track waits and starts the moment the app opens.
+
+<a name="speed"></a>
+### ⚡ Speed and convenience
+
+- **Starts instantly**: the window is ready before your hand leaves the keyboard, music a second after Enter.
+- **Everything at hand**: every action is one key or one click; search, queue, karaoke and settings never take you away from the player.
+- **Nothing extra**: a single file, no installers, no background services, no ads, no telemetry.
 
 <a name="keys"></a>
 
@@ -321,6 +361,7 @@ At the bottom — *Made by MrSnowman*.
 | `x` | cover: ASCII ↔ pixels |
 | `` ` `` | karaoke: vinyl record + lyrics |
 | `t` | theme |
+| `h` | continue on the phone: the track, its position and the queue move to the linked phone |
 | `l` | language |
 | `?` | help |
 | `z` | settings: theme, colors, language, keys |
@@ -354,6 +395,7 @@ Everything the settings screen changes is stored in `config.json`, so it can als
 
 ```json
 {
+  "style": "retro",
   "theme": "custom",
   "custom_theme": {
     "mode": "auto",
@@ -392,6 +434,8 @@ Settings and playlists live in `%APPDATA%\blankcloud` on Windows, `~/.config/bla
 **Why does Spotify play from YouTube?** Spotify doesn't let third-party apps stream audio, so only track lists are taken from Spotify.
 
 **How do I remove everything?** `blankcloud --uninstall` removes the commands and the program, and asks whether to delete your playlists and settings too. `blankcloud --uninstall --purge` deletes everything without asking.
+
+**The phone says "The PC does not answer".** Both must be on the same Wi-Fi, and the computer's firewall has to let the phone in on port 47823 (TCP, plus UDP for finding the computer after its address changes). With ufw: `sudo ufw allow from 192.168.0.0/16 to any port 47823`. Windows asks about network access the first time the player starts — allow private networks.
 
 **Is this Python?** No, BlankCloud is written in Go. yt-dlp runs for a couple of seconds to get a track's stream link and then exits.
 

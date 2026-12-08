@@ -135,10 +135,21 @@ type model struct {
 
 	// layout + mouse
 	zones      []zone
+	areas      []area // where the wheel does what (rebuilt on every frame)
 	leftW, plW int
 	lastClick  time.Time
 	lastID     string
 	lastV      int
+
+	// phone link (link.go)
+	linkScreen           bool      // the QR code is on the screen
+	linkOpened           time.Time // when it opened: a key still held from opening it must not close it
+	linkSeek             float64   // position to jump to once the track sent by the phone has loaded
+	linkLyr              time.Time // the phone asked for lyrics at this moment
+	linkQF, linkLF       string    // fingerprints of the queue and the library
+	linkQRev, linkLibRev int
+	linkHOAt             time.Time
+	linkHO               int64
 }
 
 func newModel(cfg *Config, lib *Library) *model {
@@ -371,6 +382,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		dt := now.Sub(m.last).Seconds()
 		m.last = now
 		m.syncPresence()
+		m.syncMPRIS(now)
+		m.syncLink(now)
 		target := 2 * math.Pi / 8 * spinSpeed(m.cfg) // one turn per 8s at ×1
 		if !m.playing {
 			target = 2 * math.Pi / 24 * spinSpeed(m.cfg)
@@ -386,6 +399,22 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.onLevel(msg)
 	case evMedia:
 		return m.onMedia(msg)
+	case evSkip:
+		return m.onSkip(int(msg))
+	case evLinkDo:
+		cmd := msg.fn(m)
+		close(msg.done)
+		return m, cmd
+	case evSeekTo:
+		if m.player != nil && m.playing {
+			if msg.rel {
+				m.player.Seek(msg.sec)
+			} else {
+				m.player.SeekAbs(msg.sec)
+			}
+		}
+	case evVolume:
+		m.setVol(int(msg))
 	case statusMsg:
 		m.busy = sanitize(string(msg))
 	case coverMsg:
@@ -431,6 +460,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case evStart:
 		m.errRun = 0
 		m.loading = false
+		if m.linkSeek > 0 && m.player != nil {
+			m.player.SeekAbs(m.linkSeek)
+			m.linkSeek = 0
+		}
 	case evEnd:
 		switch msg.Reason {
 		case "eof":
@@ -567,6 +600,28 @@ func (m *model) addZone(x, y, w, h int, id string, v int, act string) {
 	m.zones = append(m.zones, zone{x, y, x + w, y + h, id, v, act})
 }
 
+// area: a part of the screen the mouse wheel acts on.
+// kind: "vol" volume · "pl" playlists · "tr" tracks · "set" the settings panel
+// (which also takes the clicks inside it).
+type area struct {
+	x0, y0, x1, y1 int // x1/y1 exclusive
+	kind           string
+}
+
+func (m *model) addArea(kind string, x, y, w, h int) {
+	m.areas = append(m.areas, area{x, y, x + w, y + h, kind})
+}
+
+// areaAt: the kind of the area under the pointer (the last one added wins)
+func (m *model) areaAt(x, y int) string {
+	for i := len(m.areas) - 1; i >= 0; i-- {
+		if a := m.areas[i]; x >= a.x0 && x < a.x1 && y >= a.y0 && y < a.y1 {
+			return a.kind
+		}
+	}
+	return ""
+}
+
 func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if e.Action != tea.MouseActionPress || m.anim != nil {
 		return m, nil
@@ -575,7 +630,12 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.help = false
 		return m, nil
 	}
-	if m.settings && e.X >= m.leftW && e.Y < m.h-2 { // the settings panel handles its own area
+	if m.linkScreen {
+		m.closeLink()
+		return m, nil
+	}
+	kind := m.areaAt(e.X, e.Y)
+	if m.settings && kind == "set" { // the settings panel handles its own area
 		switch e.Button {
 		case tea.MouseButtonWheelUp:
 			m.settingsMouse(zone{}, false, -1)
@@ -594,14 +654,14 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 			d = -1
 		}
 		switch {
-		case e.X < m.leftW: // wheel over the player = volume
+		case kind == "vol": // wheel over the player = volume
 			m.setVol(m.vol - d*5)
 		case m.input == inAddTo:
 			m.pickCur = max(0, min(len(m.lib.Playlists)-1, m.pickCur+d))
-		case e.X < m.leftW+m.plW:
+		case kind == "pl":
 			m.focus = 0
 			m.move(d)
-		default:
+		case kind == "tr":
 			m.focus = 1
 			m.move(d * 3)
 		}
@@ -699,6 +759,12 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.anim = nil
 		if closing {
 			return m, tea.Quit
+		}
+		return m, nil
+	}
+	if m.linkScreen { // the QR code: any key closes it
+		if time.Since(m.linkOpened) > 600*time.Millisecond {
+			m.closeLink()
 		}
 		return m, nil
 	}
@@ -864,6 +930,8 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 		}
 	case "delete":
 		m.askDelete()
+	case "phone":
+		m.toPhone()
 	}
 	return m, nil
 }
@@ -1055,6 +1123,7 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) View() string {
 	m.zones = m.zones[:0]
+	m.areas = m.areas[:0]
 	// the classic console wraps a line that touches the last column → keep one spare
 	W := m.w
 	if legacyConsole {
@@ -1063,27 +1132,17 @@ func (m *model) View() string {
 	if W < 60 || m.h < 16 {
 		return stB.Render(AppName) + stDim.Render(T("tooSmall"))
 	}
-	bodyH := m.h - 3
-	m.leftW = min(56, max(34, W*2/5))
-	rightW := W - m.leftW
-
-	var body string
-	switch {
-	case m.karaoke && !m.settings && !m.help:
-		body = m.viewKaraoke(W, bodyH)
-		m.leftW, m.plW = W, 0 // the wheel anywhere = volume
-	case m.settings:
-		m.plW = rightW
-		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), m.viewSettings(m.leftW, rightW, bodyH))
-	case m.help:
-		m.plW = rightW
-		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), box("HELP", m.helpLines(rightW-2), rightW, bodyH, true))
-	default:
-		m.plW = min(32, max(20, rightW/3))
-		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH),
-			m.viewPlaylists(m.leftW, m.plW, bodyH), m.viewTracks(m.leftW+m.plW, rightW-m.plW, bodyH))
+	st := curStyle(m.cfg)
+	var out string
+	if m.linkScreen && m.anim == nil {
+		return m.viewLink(W, m.h)
 	}
-	out := m.viewHeader(W) + "\n" + body + "\n" + m.viewFooter(W)
+	if st.view != nil {
+		m.leftW, m.plW = 0, 0
+		out = st.view(m, W, m.h)
+	} else {
+		out = m.viewLegacy(W)
+	}
 
 	// hard guarantee: never wider or taller than the window, so nothing scrolls away
 	lines := strings.Split(out, "\n")
@@ -1096,9 +1155,46 @@ func (m *model) View() string {
 		}
 	}
 	if m.anim != nil {
+		if st.anim != nil {
+			return st.anim(m, strings.Join(lines, "\n"), W)
+		}
 		return m.viewAnim(strings.Join(lines, "\n"), W)
 	}
 	return strings.Join(lines, "\n")
+}
+
+// viewLegacy: the original interface (style "legacy") — the player on the left,
+// playlists in the middle, tracks on the right
+func (m *model) viewLegacy(W int) string {
+	bodyH := m.h - 3
+	m.leftW = min(56, max(34, W*2/5))
+	rightW := W - m.leftW
+
+	var body string
+	switch {
+	case m.karaoke && !m.settings && !m.help:
+		body = m.viewKaraoke(W, bodyH)
+		m.leftW, m.plW = W, 0 // the wheel anywhere = volume
+		m.addArea("vol", 0, 0, W, m.h)
+	case m.settings:
+		m.plW = rightW
+		m.addArea("vol", 0, 0, m.leftW, m.h)
+		m.addArea("set", m.leftW, 0, rightW, m.h-2)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), m.viewSettings(m.leftW, rightW, bodyH))
+	case m.help:
+		m.plW = rightW
+		m.addArea("vol", 0, 0, m.leftW, m.h)
+		m.addArea("pl", m.leftW, 0, rightW, m.h)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH), box("HELP", m.helpLines(rightW-2), rightW, bodyH, true))
+	default:
+		m.plW = min(32, max(20, rightW/3))
+		m.addArea("vol", 0, 0, m.leftW, m.h)
+		m.addArea("pl", m.leftW, 0, m.plW, m.h)
+		m.addArea("tr", m.leftW+m.plW, 0, rightW-m.plW, m.h)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.viewNow(m.leftW, bodyH),
+			m.viewPlaylists(m.leftW, m.plW, bodyH), m.viewTracks(m.leftW+m.plW, rightW-m.plW, bodyH))
+	}
+	return m.viewHeader(W) + "\n" + body + "\n" + m.viewFooter(W)
 }
 
 func grad(s string, a, b [3]float64) string {
@@ -1142,9 +1238,15 @@ func (b *lineB) add(s string) int {
 }
 
 func (m *model) viewNow(w, h int) string {
-	const bx, by = 0, 2 // box content origin on screen: x = bx+1, row i → y = by+i
-	iw := w - 2
-	free := 12 // lines under the cover
+	return box("NOW PLAYING", m.panelNow(1, 2, w-2, h-2), w, h, false)
+}
+
+// panelNow: the content of the legacy "now playing" column (cover, title, progress,
+// state, buttons, volume, visualizer) for an area iw cells wide and ph rows high
+// whose first cell is at screen (px, by). Click zones are registered there.
+func (m *model) panelNow(px, by, iw, ph int) []string {
+	bx, h := px-1, ph+2 // row i of the content → screen y = by+i
+	free := 12          // lines under the cover
 	if m.liveEQ() {
 		free++ // the equalizer is two rows high
 	}
@@ -1270,7 +1372,7 @@ func (m *model) viewNow(w, h int) string {
 	if orbAt >= 0 {
 		m.placeOrb(lines[orbAt:], iw)
 	}
-	return box("NOW PLAYING", lines, w, h, false)
+	return lines
 }
 
 func lerp3(a, b [3]float64, t float64) [3]float64 {
@@ -1292,9 +1394,13 @@ func srcTag(s string) string {
 }
 
 func (m *model) viewPlaylists(bx, w, h int) string {
-	iw := w - 2
+	return box("PLAYLISTS", m.panelPlaylists(bx+1, 2, w-2, h-2), w, h, m.focus == 0)
+}
+
+// panelPlaylists: the rows of the playlist list for an area iw × rows cells
+// whose first cell is at screen (x, y). Scrolls by itself, registers the click zones.
+func (m *model) panelPlaylists(x, y, iw, rows int) []string {
 	ls := m.lists()
-	rows := h - 2
 	m.plOff = scroll(m.plCur, m.plOff, rows)
 	var lines []string
 	for i := m.plOff; i < len(ls) && len(lines) < rows; i++ {
@@ -1305,7 +1411,7 @@ func (m *model) viewPlaylists(bx, w, h int) string {
 		}
 		cnt := strconv.Itoa(len(p.Tracks))
 		txt := pad(icon+trunc(p.Name, iw-len(cnt)-4), iw-len(cnt)-1) + cnt + " "
-		m.addZone(bx+1, 2+len(lines), iw, 1, "pl", i, "")
+		m.addZone(x, y+len(lines), iw, 1, "pl", i, "")
 		switch {
 		case i == m.plCur && m.focus == 0:
 			lines = append(lines, stSel.Render(txt))
@@ -1317,37 +1423,47 @@ func (m *model) viewPlaylists(bx, w, h int) string {
 			lines = append(lines, stText.Render(txt))
 		}
 	}
-	return box("PLAYLISTS", lines, w, h, m.focus == 0)
+	return lines
 }
 
 func (m *model) viewTracks(bx, w, h int) string {
-	iw := w - 2
+	title, lines := m.panelTracks(bx+1, 2, w-2, h-2)
+	return box(title, lines, w, h, m.focus == 1 || m.input == inAddTo)
+}
+
+// panelTracks: the track list of the selected playlist (or the "add to playlist"
+// picker, or the hint of an empty list) for an area iw × ph cells whose first
+// cell is at screen (x, y); title is the caption of the panel. An opened artist /
+// album / playlist gets its picture header on top. Scrolls by itself, registers
+// the click zones.
+func (m *model) panelTracks(x, y, iw, ph int) (title string, lines []string) {
+	h := ph + 2
 	pl := m.curList()
 	if m.input == inAddTo {
 		lines := []string{stDim.Render(T("addToHint")), ""}
 		for i, p := range m.lib.Playlists {
 			t := pad(" "+G.Arrow+" "+trunc(p.Name, iw-4), iw)
-			m.addZone(bx+1, 2+len(lines), iw, 1, "pick", i, "")
+			m.addZone(x, y+len(lines), iw, 1, "pick", i, "")
 			if i == m.pickCur {
 				lines = append(lines, stSel.Render(t))
 			} else {
 				lines = append(lines, stText.Render(t))
 			}
 		}
-		return box("ADD TO", lines, w, h, true)
+		return "ADD TO", lines
 	}
 	if pl == nil {
-		return box("TRACKS", nil, w, h, m.focus == 1)
+		return "TRACKS", nil
 	}
-	title := strings.ToUpper(pl.Name)
+	title = strings.ToUpper(pl.Name)
 	head := m.viewListHead(pl, iw, h)
 	rows := h - 2 - len(head)
 	if len(pl.Tracks) == 0 {
-		return box(title, []string{"", stDim.Render(T("empty1")), stDim.Render(T("empty2")), stDim.Render(T("empty3"))}, w, h, m.focus == 1)
+		return title, []string{"", stDim.Render(T("empty1")), stDim.Render(T("empty2")), stDim.Render(T("empty3"))}
 	}
 	m.trOff = scroll(m.trCur, m.trOff, rows)
 	np := m.nowPlaying()
-	lines := head
+	lines = head
 	heads := 0 // section titles above: rows are numbered without them
 	for _, t := range pl.Tracks[:min(m.trOff, len(pl.Tracks))] {
 		if t.Kind == "head" {
@@ -1396,7 +1512,7 @@ func (m *model) viewTracks(bx, w, h int) string {
 		}
 		body := pad(trunc(name, nameW), nameW)
 		durS := fmt.Sprintf("%7s", dur)
-		m.addZone(bx+1, 2+len(lines), iw, 1, "tr", i, "")
+		m.addZone(x, y+len(lines), iw, 1, "tr", i, "")
 		sel := i == m.trCur
 		switch {
 		case sel && m.focus == 1:
@@ -1409,11 +1525,18 @@ func (m *model) viewTracks(bx, w, h int) string {
 			lines = append(lines, stDim.Render(mark+num)+stText.Render(body)+" "+kindTag(t)+stDim.Render(durS))
 		}
 	}
-	return box(title, lines, w, h, m.focus == 1)
+	return title, lines
 }
 
 func (m *model) viewFooter(W int) string {
-	y1, y2 := m.h-2, m.h-1
+	l1, l2 := m.footerLines(0, m.h-2, m.h-1, W)
+	return l1 + "\n" + l2
+}
+
+// footerLines: the two service lines, W cells wide, drawn from screen column x.
+// l1 (screen row y1) is the text prompt (search / import / new playlist / rename /
+// confirm) or the status; l2 (screen row y2) is the row of clickable key hints.
+func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 	cur := stB.Render("█")
 	if time.Now().UnixMilli()/500%2 == 0 {
 		cur = " "
@@ -1425,8 +1548,8 @@ func (m *model) viewFooter(W int) string {
 			st = stKey
 		}
 		s := st.Render(" " + label + " ")
-		x := b.add(s)
-		m.addZone(x, y1, lipgloss.Width(s), 1, "btn", 0, act)
+		bx := b.add(s)
+		m.addZone(x+bx, y1, lipgloss.Width(s), 1, "btn", 0, act)
 	}
 	switch m.input {
 	case inSearch:
@@ -1456,7 +1579,7 @@ func (m *model) viewFooter(W int) string {
 			b.add(stDeep(" ░▒▓ ready ▓▒░"))
 		}
 	}
-	l1 := trunc2(b.sb.String(), W)
+	l1 = trunc2(b.sb.String(), W)
 
 	// footer buttons show the CURRENT key of each action (they can be rebound in Z)
 	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"import", "import"}, {"newPl", "new"},
@@ -1467,10 +1590,10 @@ func (m *model) viewFooter(W int) string {
 		if k.x+lipgloss.Width(part) > W {
 			break
 		}
-		x := k.add(part)
-		m.addZone(x, y2, lipgloss.Width(part)-1, 1, "btn", 0, kk[0])
+		kx := k.add(part)
+		m.addZone(x+kx, y2, lipgloss.Width(part)-1, 1, "btn", 0, kk[0])
 	}
-	return l1 + "\n" + k.sb.String()
+	return l1, k.sb.String()
 }
 
 func (m *model) helpLines(w int) []string {

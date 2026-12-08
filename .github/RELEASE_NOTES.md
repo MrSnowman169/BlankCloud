@@ -1,11 +1,14 @@
-### What's new in v1.01 / Что нового / Що нового
+### What's new in v2.12 / Что нового / Що нового
 
-- 🎮 **Discord status is on by default**: "Listening to BlankCloud" with the cover, title, artist and timer, a random line for each track (ten, in your interface language) and a button to this project. Switch off the activity or only the phrases in Settings → Discord
-- 🐢 **Low-perf mode** (Settings, off by default): no animations at all: the cover stays still, no color fades, no greeting or farewell, the visualizer freezes, the screen redraws less often
-- 🔄 Automatic updates from 1.00 stay: the player checks GitHub at start and installs new versions by itself (switch off in Settings, or run `blankcloud --update`)
-- 🔢 Version numbers: `1.01` — the first number is the main version, the last two are the update number
+- 🖼 **Four new interface styles** besides Legacy — **Retro**, **Cyberpunk**, **Zen**, **Cosmos**: each with its own layout, karaoke screen and start / exit animation. Settings → Interface style
+- 📱 **Phone link**: the new Android app [BlankCloud-mobile](https://github.com/MrSnowman169/BlankCloud-mobile/releases) is a remote and a karaoke screen for the player. Settings → Link phone shows a QR code; API keys and playlists move to the phone by themselves
+- ➡️ **Continue on the phone** (`h`): the track moves to the phone with its position, queue and wave, even if the app is closed at that moment
+- ⏯ **Media keys on Linux** (MPRIS): play / pause, next, previous, and the desktop's media widget
+- 🔗 Windows: Settings → Create a desktop shortcut
+- 🎙 Karaoke looks further when the lyrics database holds only a one-line stub
+- 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 
-- Plus v1.00: automatic updates, playlists kept on uninstall (`--uninstall --purge` removes them), artist pages, karaoke, Pulsar, greetings, media keys, the adapted theme
+If the phone cannot reach the computer, open port 47823 in the firewall (`sudo ufw allow 47823`); Windows asks about it by itself.
 
 ### Install / Встановлення / Установка
 

@@ -61,13 +61,15 @@ func main() {
 	m := newModel(cfg, lib)
 	lowPerfOn = cfg.LowPerf
 	if !cfg.NoIntro && !cfg.LowPerf {
-		m.anim = newAnim(false)
+		m.anim = newAnim(cfg, false)
 	}
 	// own signal handling: closing the window (X) plays a short farewell first
 	prog = tea.NewProgram(app{m}, tea.WithAltScreen(), tea.WithMouseCellMotion(), tea.WithoutSignalHandler())
 	watchClose()
-	cleanupUpdate() // the file the last update left behind
-	startPresence() // Discord status (only with a client ID and the option on)
+	cleanupUpdate()                                  // the file the last update left behind
+	startPresence()                                  // Discord status (only with a client ID and the option on)
+	startMPRIS(func(msg any) { prog.Send(msg) })     // Linux: media keys and the desktop's media widget
+	startLink(cfg, func(msg any) { prog.Send(msg) }) // the paired phone: remote control, karaoke, handoff
 	if !cfg.NoAutoUpdate && AppVersion != "dev" {
 		go autoUpdate(func(s string) { prog.Send(statusMsg(s)) })
 	}
@@ -85,6 +87,8 @@ func main() {
 		restoreIcon()
 	}
 	stopPresence()
+	stopMPRIS()
+	stopLink()
 	pl.Close()
 	cfg.Save()
 	lib.Save()

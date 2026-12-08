@@ -39,11 +39,18 @@ var closeDur = []time.Duration{1700 * time.Millisecond, 1700 * time.Millisecond,
 // the window is closing (X): Windows waits ~5 s, so the farewell is shortened
 const closeOnXDur = 1200 * time.Millisecond
 
-func newAnim(closing bool) *animState {
+// newAnim: the greeting or the farewell of the current interface style
+func newAnim(cfg *Config, closing bool) *animState {
 	a := &animState{closing: closing, variant: rand.Intn(3), seed: rand.Int63()}
-	if closing {
+	st := curStyle(cfg)
+	switch {
+	case st.anim != nil && closing:
+		a.dur = st.outroDur
+	case st.anim != nil:
+		a.dur = st.introDur
+	case closing:
 		a.dur = closeDur[a.variant]
-	} else {
+	default:
 		a.dur = openDur[a.variant]
 	}
 	return a
@@ -86,7 +93,7 @@ func (m *model) quit() tea.Cmd {
 		return tea.Quit // second press: no waiting
 	}
 	m.karaoke, m.help, m.settings, m.input = false, false, false, inNone
-	m.anim = newAnim(true)
+	m.anim = newAnim(m.cfg, true)
 	return nil
 }
 
@@ -110,7 +117,7 @@ func (a app) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if m.anim == nil || !m.anim.closing {
 			m.karaoke, m.help, m.settings, m.input = false, false, false, inNone
-			m.anim = newAnim(true)
+			m.anim = newAnim(m.cfg, true)
 		}
 		m.anim.dur = min(m.anim.dur, closeOnXDur)
 		if m.anim.start.IsZero() {
