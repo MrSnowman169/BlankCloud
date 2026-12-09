@@ -16,7 +16,7 @@ Your music. Your terminal. Your performance.
 [English](README.md) · **Русский** · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%202.13-A6F0C8?style=for-the-badge" alt="🆕 Новое в 2.13"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%202.14-A6F0C8?style=for-the-badge" alt="🆕 Новое в 2.14"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20%D0%9E%D0%B1%D0%BB%D0%BE%D0%B6%D0%BA%D0%B0%20%E2%86%92%20%D1%80%D0%B8%D1%81%D1%83%D0%BD%D0%BE%D0%BA-8FD3FF?style=for-the-badge" alt="✨ Обложка → рисунок"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20%D0%9F%D0%BE%D0%B8%D1%81%D0%BA-C6B4FF?style=for-the-badge" alt="🔎 Поиск"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20%D0%90%D1%80%D1%82%D0%B8%D1%81%D1%82%D1%8B%20%D0%B8%20%D0%B0%D0%BB%D1%8C%D0%B1%D0%BE%D0%BC%D1%8B-FF8FB1?style=for-the-badge" alt="🎤 Артисты и альбомы"></a>
@@ -48,7 +48,13 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 Новое в v2.13
+### 🆕 Новое в v2.14
+
+- 📱 **Перенос плейлистов с компьютера на телефон** снова работает.
+- 🖱 **Стрелки ‹ › в настройках** нажимаются мышкой: левая половина — назад, правая — вперёд.
+- ▶️ Новый трек **больше не остаётся на паузе**, если прошлый был остановлен.
+
+**v2.13:**
 
 - 📂 **Свои аудиофайлы**: `bcd трек.flac` или `bcd ~/Музыка`; двойной клик по файлу тоже может открывать плеер (включается в настройках).
 - 🎚 **Эквалайзер**, **палитра** для акцентного цвета, **свой Пульсар** в каждом стиле.

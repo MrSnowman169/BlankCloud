@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.13-A6F0C8?style=for-the-badge" alt="🆕 New in 2.13"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.14-A6F0C8?style=for-the-badge" alt="🆕 New in 2.14"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -49,7 +49,13 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v2.13
+### 🆕 New in v2.14
+
+- 📱 **Playlists move from the computer to the phone** again.
+- 🖱 The **‹ › arrows in the settings** take mouse clicks: the left half goes back, the right half forward.
+- ▶️ A new track **no longer stays paused** when the last one was paused.
+
+**v2.13:**
 
 - 📂 **Your own audio files**: `bcd track.flac` or `bcd ~/Music`; a double click on a file can open the player too (switched on in the settings).
 - 🎚 A **sound equalizer**, a **palette** for the accent color, **its own Pulsar** in every style.
