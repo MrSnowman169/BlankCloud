@@ -245,6 +245,7 @@ func (p *Player) readLoop() {
 }
 
 func (p *Player) Load(url string) {
+	p.send("set_property", "pause", false) // a new track always plays, even if the last one was paused
 	if !plSentinels {
 		p.send("loadfile", url, "replace")
 		return

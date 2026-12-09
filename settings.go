@@ -320,6 +320,15 @@ func (m *model) settingsMouse(z zone, ok bool, d int) {
 		}
 		return
 	}
+	if ok && (z.id == "setL" || z.id == "setR") {
+		m.setCur, m.capture, m.setEdit = z.v, "", false
+		if z.id == "setL" {
+			m.setChange(-1)
+		} else {
+			m.setChange(1)
+		}
+		return
+	}
 	if !ok || z.id != "set" {
 		return
 	}
@@ -460,6 +469,12 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 			if r.id == "link" && m.cfg.LinkPhone != "" {
 				value = stPlay.Render(G.Star+" "+trunc(m.cfg.LinkPhoneName, 24)) + stDim.Render(" · Enter")
 			}
+		}
+		if strings.HasPrefix(value, "‹ ") && strings.HasSuffix(value, " ›") {
+			// "‹ value ›" split in two: a click on the ‹ half goes back, on the › half forward
+			vx, vw := x+2+lw+1, lipgloss.Width(value)
+			m.addZone(vx, y, vw/2, 1, "setL", i, "")
+			m.addZone(vx+vw/2, y, vw-vw/2, 1, "setR", i, "")
 		}
 		mark, lst := "  ", stText
 		if i == m.setCur {

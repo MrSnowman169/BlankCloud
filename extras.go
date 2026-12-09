@@ -234,6 +234,26 @@ type relNote struct {
 
 // changelog: the last releases, the newest first. Only the first three are shown.
 var changelog = []relNote{
+	{ver: "2.14", items: [3][]string{
+		{
+			"Перенос плейлистов с компьютера на телефон снова работает",
+			"Стрелки ‹ › в настройках нажимаются мышкой: левая половина — назад, правая — вперёд",
+			"Новый трек больше не остаётся на паузе, если прошлый был остановлен",
+			"Мелкие исправления",
+		},
+		{
+			"Перенесення плейлистів з комп'ютера на телефон знову працює",
+			"Стрілки ‹ › у налаштуваннях натискаються мишею: ліва половина — назад, права — вперед",
+			"Новий трек більше не лишається на паузі, якщо попередній було зупинено",
+			"Дрібні виправлення",
+		},
+		{
+			"Moving playlists from the computer to the phone works again",
+			"The ‹ › arrows in the settings take mouse clicks: the left half goes back, the right half forward",
+			"A new track no longer stays paused when the last one was paused",
+			"Small fixes",
+		},
+	}},
 	{ver: "2.13", items: [3][]string{
 		{
 			"Приложение для Android — BlankCloud-mobile: свой плеер, пульт и караоке-экран",

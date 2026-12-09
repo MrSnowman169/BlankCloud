@@ -1,12 +1,9 @@
-### What's new in v2.13 / Что нового / Що нового
+### What's new in v2.14 / Что нового / Що нового
 
-- 📂 **Your own audio files**: `bcd track.flac` or `bcd ~/Music` plays files and whole folders; a path pasted into the search line works too. FLAC, WAV, OGG, Opus, MP3, M4A play as they are, tags are read
-- 🖱 **Settings → Open audio files with BlankCloud**: a double click in the file manager starts the player (on Windows pick BlankCloud in "Open with" and tick "Always")
-- 🎚 **Sound equalizer** in the settings: five bands and presets
-- 🎨 The accent color is picked on a **palette**; every interface style has **its own Pulsar** (Settings → Visualizer: standard / Pulsar)
-- 🖼 Local files show the **cover from their tags**; playlists and albums show their **total length**
-- 🆕 A short **"What's new"** window once after an update, and Settings → Update history (2.13.1: the history can be cleared, the window is always shown)
-- 📱 The phone app (BlankCloud-mobile 1.05) can **send a playlist to the computer**
+- 📱 **Playlists move from the computer to the phone again**: the phone said "the PC does not answer" when the computer had an empty playlist
+- 🖱 The **‹ › arrows in the settings** take mouse clicks: the left half of the value goes back, the right half forward
+- ▶️ A new track **no longer stays paused** when the last one was paused (the player showed PLAY but was silent)
+- 🛠 Small fixes
 - 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 
 ### Install / Встановлення / Установка

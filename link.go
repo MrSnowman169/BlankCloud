@@ -509,7 +509,14 @@ func linkQueue(w http.ResponseWriter, r *http.Request) {
 func linkLibrary(w http.ResponseWriter, r *http.Request) {
 	var out map[string]any
 	linkDo(func(m *model) tea.Cmd {
-		b, _ := json.Marshal(m.lib.Playlists) // a copy: the handler writes it after the UI loop moved on
+		pls := make([]Playlist, len(m.lib.Playlists))
+		for i, p := range m.lib.Playlists {
+			pls[i] = *p
+			if pls[i].Tracks == nil { // an empty playlist goes out as [], not null: the phone cannot read null
+				pls[i].Tracks = []Track{}
+			}
+		}
+		b, _ := json.Marshal(pls) // a copy: the handler writes it after the UI loop moved on
 		out = map[string]any{"rev": m.linkLibRev, "playlists": json.RawMessage(b)}
 		return nil
 	})
