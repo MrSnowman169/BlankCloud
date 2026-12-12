@@ -563,12 +563,20 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
 	case openFilesMsg:
 		if msg.p == nil {
-			m.setStatus(errMsg(T("noAudio")))
+			if len(msg.missing) > 0 {
+				m.setStatus(errMsg(Tf("pathMissing", sanitize(trunc(msg.missing[0], 200)))))
+			} else {
+				m.setStatus(errMsg(T("noAudio")))
+			}
 			break
 		}
 		m.showList(msg.p)
 		m.more = nil
-		return m, m.playFrom(msg.p, 0)
+		cmd := m.playFrom(msg.p, 0)
+		if len(msg.missing) > 0 { // some of the given paths were found, some were not
+			m.setStatus(errMsg(Tf("pathMissing", sanitize(trunc(msg.missing[0], 200)))))
+		}
+		return m, cmd
 	case evMeta: // tags of a local file replace what its name said
 		if m.qIdx >= 0 && m.qIdx < len(m.queue) && isLocal(m.queue[m.qIdx]) && msg.Title != "" {
 			t := &m.queue[m.qIdx]
@@ -1140,7 +1148,10 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 				return m, nil
 			}
 			if p, ok := pathExists(q); ok { // a file or a folder of this computer
-				return m, func() tea.Msg { return openFilesMsg{localPlaylist([]string{p})} }
+				return m, func() tea.Msg { return openFilesMsg{p: localPlaylist([]string{p})} }
+			}
+			if looksLikePath(q) { // a path that isn't there: say so instead of searching the web for it
+				return m, func() tea.Msg { return openFilesMsg{missing: []string{q}} }
 			}
 			if m.cfg.SearchSrc != src { // the source you actually searched with becomes the default
 				m.cfg.SearchSrc = src

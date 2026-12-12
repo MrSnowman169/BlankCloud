@@ -156,8 +156,36 @@ func localPlaylist(paths []string) *Playlist {
 	return &Playlist{Name: sanitize(name), Tracks: ts}
 }
 
-// openFilesMsg: files to show as a list and to start playing
-type openFilesMsg struct{ p *Playlist }
+// missingPaths: the paths that are neither a file nor a folder here (shown as an error
+// instead of starting silently with nothing to play)
+func missingPaths(paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		if _, err := os.Stat(expandPath(p)); err != nil {
+			out = append(out, strings.TrimSpace(p))
+		}
+	}
+	return out
+}
+
+// looksLikePath: typed text that can only mean a place on disk ("/…", "~/…", "./…", "C:\…",
+// "file://…"), so a mistyped path is reported and not sent to a web search. "AC/DC" stays a query.
+func looksLikePath(s string) bool {
+	s = strings.Trim(strings.TrimSpace(s), `"'`)
+	for _, pre := range []string{"/", "~/", "~\\", "./", "../", ".\\", "..\\", "file://", "\\\\"} {
+		if strings.HasPrefix(s, pre) {
+			return true
+		}
+	}
+	return len(s) > 2 && s[1] == ':' && (s[2] == '\\' || s[2] == '/') &&
+		((s[0] >= 'a' && s[0] <= 'z') || (s[0] >= 'A' && s[0] <= 'Z'))
+}
+
+// openFilesMsg: files to show as a list and to start playing; missing: paths that were not found
+type openFilesMsg struct {
+	p       *Playlist
+	missing []string
+}
 
 // evMeta: tags of the file mpv has just opened
 type evMeta struct{ Title, Artist string }

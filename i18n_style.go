@@ -18,6 +18,7 @@ var trStyle = map[string][3]string{
 	"s.assocErr":     {"не удалось зарегистрировать", "не вдалося зареєструвати", "could not register"},
 	"localFiles":     {"Файлы", "Файли", "Files"},
 	"noAudio":        {"здесь нет аудиофайлов", "тут немає аудіофайлів", "no audio files here"},
+	"pathMissing":    {"путь не найден: %s", "шлях не знайдено: %s", "path not found: %s"},
 	"s.shortcutDone": {"ярлык BlankCloud создан на рабочем столе", "ярлик BlankCloud створено на робочому столі", "BlankCloud shortcut created on the desktop"},
 	"s.shortcutErr":  {"не удалось создать ярлык", "не вдалося створити ярлик", "could not create the shortcut"},
 	"s.animOnStyle":  {"вкл (в стиле интерфейса)", "увімк (у стилі інтерфейсу)", "on (in the interface style)"},

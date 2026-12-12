@@ -89,8 +89,9 @@ func main() {
 		m.player = pl
 	}
 
-	if p := localPlaylist(files); p != nil {
-		go prog.Send(openFilesMsg{p})
+	if len(files) > 0 {
+		msg := openFilesMsg{p: localPlaylist(files), missing: missingPaths(files)}
+		go prog.Send(msg) // also when nothing was found: the error is shown instead of a silent start
 	}
 
 	restoreIcon := setWindowIcon() // BlankCloud icon in Alt+Tab / taskbar while running

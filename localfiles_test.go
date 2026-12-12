@@ -40,3 +40,31 @@ func TestBackslashInNameKept(t *testing.T) {
 		t.Errorf("pathExists(%q) = %q, %v", odd, p, ok)
 	}
 }
+
+func TestMissingPaths(t *testing.T) {
+	root := t.TempDir()
+	f := filepath.Join(root, "a.flac")
+	if err := os.WriteFile(f, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gone := filepath.Join(root, "nope", "b.flac")
+	if got := missingPaths([]string{f, gone}); len(got) != 1 || got[0] != gone {
+		t.Errorf("missingPaths = %q; want only %q", got, gone)
+	}
+	if p := localPlaylist([]string{gone}); p != nil {
+		t.Errorf("localPlaylist of a missing path = %+v; want nil", p)
+	}
+}
+
+func TestLooksLikePath(t *testing.T) {
+	for _, s := range []string{"/home/me/Music", "~/Музыка", "./a.flac", "../x", `C:\Music`, "d:/m", "file:///x", `"/q w"`} {
+		if !looksLikePath(s) {
+			t.Errorf("looksLikePath(%q) = false", s)
+		}
+	}
+	for _, s := range []string{"AC/DC", "korn blind", "Korn/1994", "lofi", "c:"} {
+		if looksLikePath(s) {
+			t.Errorf("looksLikePath(%q) = true", s)
+		}
+	}
+}
