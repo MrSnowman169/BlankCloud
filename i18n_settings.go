@@ -64,13 +64,16 @@ var trSettings = map[string][3]string{
 	"s.resetDone": {"клавиши сброшены по умолчанию", "клавіші скинуто до типових", "keys reset to defaults"},
 
 	// ---- v0.4: player / search
-	"s.hPlayer":  {"ПЛЕЕР И ПОИСК", "ПЛЕЄР І ПОШУК", "PLAYER & SEARCH"},
-	"s.speed":    {"Скорость вращения обложки", "Швидкість обертання обкладинки", "Cover spin speed"},
-	"s.junk":     {"Убирать мусор из поиска", "Прибирати сміття з пошуку", "Hide junk in search"},
-	"s.on":       {"да: превью, караоке, дубли", "так: превʼю, караоке, дублі", "yes: previews, karaoke, dupes"},
-	"s.off":      {"нет, показывать всё", "ні, показувати все", "no, show everything"},
-	"kindArtist": {"артист", "артист", "artist"},
-	"kindAlbum":  {"альбом", "альбом", "album"},
+	"s.hPlayer":   {"ПЛЕЕР И ПОИСК", "ПЛЕЄР І ПОШУК", "PLAYER & SEARCH"},
+	"s.speed":     {"Скорость вращения обложки", "Швидкість обертання обкладинки", "Cover spin speed"},
+	"s.junk":      {"Убирать мусор из поиска", "Прибирати сміття з пошуку", "Hide junk in search"},
+	"s.bar":       {"Панель статуса и клавиш", "Панель статусу та клавіш", "Status and keys bar"},
+	"s.barTop":    {"сверху", "зверху", "at the top"},
+	"s.barBottom": {"снизу", "знизу", "at the bottom"},
+	"s.on":        {"да: превью, караоке, дубли", "так: превʼю, караоке, дублі", "yes: previews, karaoke, dupes"},
+	"s.off":       {"нет, показывать всё", "ні, показувати все", "no, show everything"},
+	"kindArtist":  {"артист", "артист", "artist"},
+	"kindAlbum":   {"альбом", "альбом", "album"},
 
 	// ---- v0.5: artist pages, albums / playlists, repeat → similar, HD cover
 	"a.artist":     {"страница артиста", "сторінка артиста", "artist page"},

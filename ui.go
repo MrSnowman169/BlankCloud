@@ -141,6 +141,7 @@ type model struct {
 
 	// layout + mouse
 	zones      []zone
+	barRot     bool   // this frame was drawn with the bar on top (--bar-top)
 	areas      []area // where the wheel does what (rebuilt on every frame)
 	leftW, plW int
 	lastClick  time.Time
@@ -662,6 +663,17 @@ func (m *model) addArea(kind string, x, y, w, h int) {
 }
 
 // areaAt: the kind of the area under the pointer (the last one added wins)
+// layoutRow: the row of the drawn layout under screen row y (they differ with the bar on top)
+func (m *model) layoutRow(y int) int {
+	if !m.barRot {
+		return y
+	}
+	if y < 2 {
+		return y + m.h - 2
+	}
+	return y - 2
+}
+
 func (m *model) areaAt(x, y int) string {
 	for i := len(m.areas) - 1; i >= 0; i-- {
 		if a := m.areas[i]; x >= a.x0 && x < a.x1 && y >= a.y0 && y < a.y1 {
@@ -675,6 +687,7 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if e.Action != tea.MouseActionPress || m.anim != nil {
 		return m, nil
 	}
+	e.Y = m.layoutRow(e.Y)
 	if m.news {
 		m.news = false
 		return m, nil
@@ -1225,6 +1238,13 @@ func (m *model) View() string {
 		if lipgloss.Width(l) > W {
 			lines[i] = trunc2(l, W)
 		}
+	}
+	// --bar-top: the two bottom rows (the status / prompt line and the key hints) go to the
+	// top. Every style but Zen keeps them at the very bottom, so the screen is turned as a
+	// whole and the click zones stay where they were drawn (mouse() turns the pointer back).
+	m.barRot = barTop && st.id != "zen" && len(lines) == m.h && m.h > 2
+	if m.barRot {
+		lines = append(lines[m.h-2:], lines[:m.h-2]...)
 	}
 	if m.anim != nil {
 		if st.anim != nil {
