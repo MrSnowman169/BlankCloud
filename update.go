@@ -34,7 +34,9 @@ type updateInfo struct {
 }
 
 // versionNewer reports whether a is a higher version than b: "1.00" > "0.5.0".
-// Numbers are compared part by part, so 1.10 > 1.9 and 1.00 == 1.0.
+// Numbers are compared part by part, so 1.10 > 1.9 and 1.00 == 1.0. A pre-release
+// ("2.15-beta") sits below its release ("2.15") and above everything before it ("2.14"):
+// a beta is never "updated" back to the last stable release.
 func versionNewer(a, b string) bool {
 	pa, pb := versionParts(a), versionParts(b)
 	for i := 0; i < max(len(pa), len(pb)); i++ {
@@ -49,17 +51,41 @@ func versionNewer(a, b string) bool {
 			return x > y
 		}
 	}
-	return false
+	sa, sb := preRelease(a), preRelease(b)
+	switch {
+	case sa == sb:
+		return false
+	case sa == "": // 2.15 > 2.15-beta
+		return true
+	case sb == "":
+		return false
+	}
+	return sa > sb // 2.15-rc > 2.15-beta (alphabetical, as most projects name them)
 }
 
 func versionParts(v string) []int {
 	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
 	var out []int
 	for _, p := range strings.Split(v, ".") {
 		n, _ := strconv.Atoi(p)
 		out = append(out, n)
 	}
 	return out
+}
+
+// preRelease: "2.15-beta" → "beta", "2.15" → ""
+func preRelease(v string) string {
+	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
+	if i := strings.IndexByte(v, '+'); i >= 0 { // build metadata does not count
+		v = v[:i]
+	}
+	if i := strings.IndexByte(v, '-'); i >= 0 {
+		return strings.ToLower(v[i+1:])
+	}
+	return ""
 }
 
 // assetName is the release file for this system, e.g. blankcloud-windows-amd64.exe
