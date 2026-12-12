@@ -91,7 +91,7 @@ func main() {
 	m := newModel(cfg, lib)
 	lowPerfOn = cfg.LowPerf
 	m.checkNews(fresh)
-	if !cfg.NoIntro && !cfg.LowPerf && len(files) == 0 { // opened with a file: straight to the music
+	if !cfg.NoIntro && !cfg.LowPerf && !curStyle(cfg).still && len(files) == 0 { // opened with a file: straight to the music
 		m.anim = newAnim(cfg, false)
 	}
 	// own signal handling: closing the window (X) plays a short farewell first

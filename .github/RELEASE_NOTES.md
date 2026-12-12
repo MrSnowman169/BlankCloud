@@ -7,6 +7,8 @@ This is a **beta**, published as a pre-release: players on 2.14 do not update to
 - 🛰 **Subsonic / Navidrome** as the **SUB** search source: `blankcloud --subsonic` asks for the server, user and password and keeps only a salted token
 - 🔝 **`--bar-top`** puts the status and key bar at the top (or Settings → Style → Status and key bar)
 - 🌙 **Five new dark themes**: midnight, forest, ember, abyss, void
+- 🧘 **Static** style: nothing moves but the visualizer (no start and exit animations, the cover does not spin)
+- 🧩 **Style constructor** (Settings → Style): move and resize the columns and the cover, hide what you don't need; every change shows at once
 - 🐧 **32-bit Linux** build: `blankcloud-linux-386`
 - 🍏 **macOS**: a folder dragged into Terminal (`Korn/1994\ -\ Korn`) opens, and a path that does not exist now says "path not found" instead of searching the web
 - ❓ README answers: why another player, what outputs the sound, mpd and MPRIS

@@ -19,7 +19,14 @@ type uiStyle struct {
 	// (m.anim says which one and how far it is). nil = the legacy animations.
 	anim               func(m *model, ui string, W int) string
 	introDur, outroDur time.Duration
+	// still: nothing moves but the visualizer — no greeting / farewell, the cover
+	// faces you and does not spin, no spinners, no blinking, no color fades
+	still bool
 }
+
+// stillOn mirrors curStyle(cfg).still for code that has no config at hand
+// (the spinner, the cursor, the theme fade). Set on every frame by View.
+var stillOn bool
 
 var uiStyles []uiStyle
 
@@ -27,9 +34,11 @@ var uiStyles []uiStyle
 func init() {
 	uiStyles = []uiStyle{
 		{id: "legacy", name: "Legacy"},
+		{id: "static", name: "Static", still: true},
 		{id: "retro", name: "Retro", view: viewRetro, anim: animRetro, introDur: retroIntroDur, outroDur: retroOutroDur},
 		{id: "cyber", name: "Cyberpunk", view: viewCyber, anim: animCyber, introDur: cyberIntroDur, outroDur: cyberOutroDur},
 		{id: "zen", name: "Zen", view: viewZen, anim: animZen, introDur: zenIntroDur, outroDur: zenOutroDur},
+		{id: "custom", name: "Custom", view: viewCustom},
 		{id: "cosmos", name: "Cosmos", view: viewCosmos, anim: animCosmos, introDur: cosmosIntroDur, outroDur: cosmosOutroDur},
 	}
 }

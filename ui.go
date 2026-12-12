@@ -141,8 +141,11 @@ type model struct {
 
 	// layout + mouse
 	zones      []zone
-	barRot     bool   // this frame was drawn with the bar on top (--bar-top)
-	areas      []area // where the wheel does what (rebuilt on every frame)
+	barRot     bool    // this frame was drawn with the bar on top (--bar-top)
+	nowOpt     nowOpts // how panelNow draws the cover (the style constructor)
+	layEdit    bool    // the style constructor's editor is open
+	laySel     int     // the object it has selected (layObjects)
+	areas      []area  // where the wheel does what (rebuilt on every frame)
 	leftW, plW int
 	lastClick  time.Time
 	lastID     string
@@ -407,6 +410,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.spin += (target - m.spin) * math.Min(1, dt*2.5)
 		m.angle = math.Mod(m.angle+m.spin*dt, 2*math.Pi)
+		if curStyle(m.cfg).still { // the Static style: the cover faces you and stays
+			m.angle, m.spin = 0, 0
+		}
 		m.adaptTick(now)
 		m.eqTick(now)
 		return m, tea.Batch(tick(), m.maybeMore(), m.listArtCmd(), m.lyricsCmd(), m.animTick())
@@ -844,6 +850,13 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.settings {
 		return m.settingsKey(k)
 	}
+	if m.layEdit {
+		if curStyle(m.cfg).id != "custom" {
+			m.layEdit = false
+		} else {
+			return m.layoutKey(k)
+		}
+	}
 	if m.help {
 		m.help = false
 		return m, nil
@@ -1215,6 +1228,7 @@ func (m *model) View() string {
 		return stB.Render(AppName) + stDim.Render(T("tooSmall"))
 	}
 	st := curStyle(m.cfg)
+	stillOn = st.still
 	var out string
 	if m.news && m.anim == nil {
 		return m.viewNews(W, m.h)
@@ -1343,14 +1357,22 @@ func (m *model) panelNow(px, by, iw, ph int) []string {
 		free++ // the equalizer is two rows high
 	}
 	ch := max(4, min((iw-2)/2, h-free))
-	cw := ch * 2
-	art := m.cover.Render(m.angle, cw, ch, m.artMode)
-	padL := max(0, (iw-cw)/2)
-	lines := []string{""}
-	for _, ln := range strings.Split(art, "\n") {
-		lines = append(lines, strings.Repeat(" ", padL)+ln)
+	if p := m.nowOpt.coverPct; p > 0 && p < 100 { // the style constructor: a smaller cover
+		ch = max(3, ch*p/100)
 	}
-	m.addZone(bx+1+padL, by+1, cw, ch, "cover", 0, "")
+	cw := ch * 2
+	lines := []string{""}
+	coverZone, coverRows := -1, 0
+	if !m.nowOpt.coverOff {
+		art := m.cover.Render(m.angle, cw, ch, m.artMode)
+		padL := max(0, (iw-cw)/2)
+		for _, ln := range strings.Split(art, "\n") {
+			lines = append(lines, strings.Repeat(" ", padL)+ln)
+		}
+		coverZone, coverRows = len(m.zones), len(lines)
+		m.addZone(bx+1+padL, by+1, cw, ch, "cover", 0, "")
+	}
+	firstZone := len(m.zones)
 
 	t := m.nowPlaying()
 	title, artist, src := T("silence"), T("hintSearch"), ""
@@ -1464,6 +1486,23 @@ func (m *model) panelNow(px, by, iw, ph int) []string {
 	if orbAt >= 0 {
 		m.placeOrb(lines[orbAt:], iw)
 	}
+	if m.nowOpt.coverLow && coverZone >= 0 { // the style constructor: the cover under the buttons
+		rest, gap := len(lines)-coverRows, 0
+		if len(lines) < ph { // an empty row between the buttons and the cover when it fits
+			gap = 1
+		}
+		for i := firstZone; i < len(m.zones); i++ {
+			m.zones[i].y0 -= coverRows - 1
+			m.zones[i].y1 -= coverRows - 1
+		}
+		m.zones[coverZone].y0 += rest + gap
+		m.zones[coverZone].y1 += rest + gap
+		low := append([]string{""}, lines[coverRows:]...)
+		if gap == 1 {
+			low = append(low, "")
+		}
+		lines = append(low, lines[1:coverRows]...)
+	}
 	return lines
 }
 
@@ -1471,7 +1510,12 @@ func lerp3(a, b [3]float64, t float64) [3]float64 {
 	return [3]float64{a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t}
 }
 
-func spinner() string { return G.Spin[(time.Now().UnixMilli()/150)%int64(len(G.Spin))] }
+func spinner() string {
+	if stillOn {
+		return "…"
+	}
+	return G.Spin[(time.Now().UnixMilli()/150)%int64(len(G.Spin))]
+}
 
 func srcTag(s string) string {
 	switch s {
@@ -1637,7 +1681,7 @@ func (m *model) viewFooter(W int) string {
 // confirm) or the status; l2 (screen row y2) is the row of clickable key hints.
 func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 	cur := stB.Render("█")
-	if time.Now().UnixMilli()/500%2 == 0 {
+	if !stillOn && time.Now().UnixMilli()/500%2 == 0 {
 		cur = " "
 	}
 	var b lineB

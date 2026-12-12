@@ -56,6 +56,8 @@ Your music. Your terminal. Your performance.
 - 📂 **LOC search** through your music folder, and **Subsonic / Navidrome** as the **SUB** source. See [Your own music](#own-music).
 - 🔝 **`--bar-top`** puts the status and keys bar at the top (or Settings → Style).
 - 🌙 **Five more dark themes**: midnight, forest, ember, abyss, void.
+- 🧘 **Static** style: nothing moves but the visualizer, for those who don't like a busy screen.
+- 🧩 **Style constructor**: move the columns, resize them and the cover, hide what you don't need, and see every change as you make it (Settings → Style → Style constructor).
 - 🐧 A **32-bit Linux** build: `blankcloud-linux-386`.
 - 🍏 macOS: a folder **dragged into the Terminal** (`Korn/1994\ -\ Korn`) opens; a path that does not exist now says so.
 
@@ -251,10 +253,25 @@ A style changes the whole look: the layout, karaoke, the start and exit animatio
 | Style | What it is |
 |---|---|
 | **Legacy** (default) | the familiar BlankCloud: player, playlists, tracks |
+| **Static** | the Legacy screen with nothing moving but the visualizer: no start and exit animations, the cover faces you, no spinners or blinking |
+| **Custom** | your own layout from the style constructor (see below) |
 | **Retro** | a late-80s computer with a cassette deck |
 | **Cyberpunk** | a netrunner HUD with a holographic cover |
 | **Zen** | ink and paper: one column and an ensō circle |
 | **Cosmos** | the track is a planet with an orbit instead of a progress bar |
+
+**Style constructor** (Settings → Style → **Style constructor**, Enter) switches to the Custom style and opens the editor over the real screen, so every change shows at once and is saved right away:
+
+| Key | What it does |
+|---|---|
+| `Tab` / `↑` `↓` | select: the now-playing column, the cover, playlists, tracks, the status bar |
+| `←` `→` | move a column left or right; put the cover above or under the buttons; the status bar up or down |
+| `+` `−` | make the column or the cover bigger or smaller |
+| `H` | hide or show the cover, playlists or tracks |
+| `R` | back to the default layout |
+| `Enter` / `Esc` | done |
+
+The layout is kept in `config.json` under `"layout"`.
 
 <p align="center"><img src="docs/style-retro.png" alt="Retro: a cassette deck, level meters and a file-manager layout" width="900"><br><sub>Retro: a cassette deck, level meters and a file-manager layout</sub></p>
 

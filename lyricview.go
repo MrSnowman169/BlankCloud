@@ -277,7 +277,7 @@ func (m *model) viewLyrics(l *lyrics, w, h int) []string {
 	c := newCanvas(w, h)
 	bg := [3]float64{11, 14, 20}
 	if l == nil || len(l.lines) == 0 {
-		c.stars(time.Now())
+		c.stars(starTime())
 		return c.lines()
 	}
 	cur := l.current(m.pos, m.dur)
@@ -375,7 +375,7 @@ func (m *model) viewLyrics(l *lyrics, w, h int) []string {
 	for k, y := 1, top+len(block)+gap; y < h; k, y = k+1, y+1+gap {
 		small(ci+k, y, k)
 	}
-	c.stars(time.Now())
+	c.stars(starTime())
 	return c.lines()
 }
 
