@@ -234,6 +234,32 @@ type relNote struct {
 
 // changelog: the last releases, the newest first. Only the first three are shown.
 var changelog = []relNote{
+	{ver: "2.15-beta", items: [3][]string{
+		{
+			"CUE-листы: образ альбома со своим .cue играет по трекам",
+			"Поиск LOC по твоей папке с музыкой и свой сервер Subsonic / Navidrome (blankcloud --subsonic)",
+			"Панель статуса и клавиш можно поставить наверх: --bar-top или Настройки → Стиль",
+			"Пять новых тёмных тем: midnight, forest, ember, abyss, void",
+			"macOS: папка, перетащенная в Терминал, открывается; на несуществующий путь плеер так и говорит",
+			"Сборка для 32-битного Linux",
+		},
+		{
+			"CUE-листи: образ альбому зі своїм .cue грає по треках",
+			"Пошук LOC по твоїй теці з музикою і свій сервер Subsonic / Navidrome (blankcloud --subsonic)",
+			"Панель статусу і клавіш можна поставити нагору: --bar-top або Налаштування → Стиль",
+			"П'ять нових темних тем: midnight, forest, ember, abyss, void",
+			"macOS: тека, перетягнута в Термінал, відкривається; на шлях, якого немає, плеєр так і каже",
+			"Збірка для 32-бітного Linux",
+		},
+		{
+			"CUE sheets: an album image with its .cue plays track by track",
+			"LOC search over your music folder, and your own Subsonic / Navidrome server (blankcloud --subsonic)",
+			"The status and key bar can sit on top: --bar-top or Settings → Style",
+			"Five new dark themes: midnight, forest, ember, abyss, void",
+			"macOS: a folder dragged into Terminal opens; a path that does not exist now says so",
+			"A build for 32-bit Linux",
+		},
+	}},
 	{ver: "2.14", items: [3][]string{
 		{
 			"Перенос плейлистов с компьютера на телефон снова работает",

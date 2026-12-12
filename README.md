@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.14-A6F0C8?style=for-the-badge" alt="🆕 New in 2.14"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.15%20beta-A6F0C8?style=for-the-badge" alt="🆕 New in 2.15 beta"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -26,6 +26,7 @@ Your music. Your terminal. Your performance.
 <a href="#wave"><img src="https://img.shields.io/badge/%E3%80%B0%20Wave-FFB48C?style=for-the-badge" alt="〰 Wave"></a>
 <a href="#cover-art"><img src="https://img.shields.io/badge/%F0%9F%92%BF%20Cover%20art-FF8FB1?style=for-the-badge" alt="💿 Cover art"></a>
 <a href="#library"><img src="https://img.shields.io/badge/%F0%9F%93%82%20Library-8FD3FF?style=for-the-badge" alt="📂 Library"></a>
+<a href="#own-music"><img src="https://img.shields.io/badge/%F0%9F%92%BF%20Your%20music%20%26%20Subsonic-FFB48C?style=for-the-badge" alt="💿 Your music & Subsonic"></a>
 <a href="#playback"><img src="https://img.shields.io/badge/%E2%96%B6%20Playback-C6B4FF?style=for-the-badge" alt="▶ Playback"></a>
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20Mouse-A6F0C8?style=for-the-badge" alt="🖱 Mouse"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20Themes-FFB48C?style=for-the-badge" alt="🎨 Themes"></a>
@@ -49,19 +50,20 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v2.14
+### 🆕 New in v2.15-beta
+
+- 💿 **CUE sheets**: an album image (FLAC, WAV, APE, TTA…) with its `.cue` plays track by track.
+- 📂 **LOC search** through your music folder, and **Subsonic / Navidrome** as the **SUB** source. See [Your own music](#own-music).
+- 🔝 **`--bar-top`** puts the status and keys bar at the top (or Settings → Style).
+- 🌙 **Five more dark themes**: midnight, forest, ember, abyss, void.
+- 🐧 A **32-bit Linux** build: `blankcloud-linux-386`.
+- 🍏 macOS: a folder **dragged into the Terminal** (`Korn/1994\ -\ Korn`) opens; a path that does not exist now says so.
+
+**v2.14:**
 
 - 📱 **Playlists move from the computer to the phone** again.
 - 🖱 The **‹ › arrows in the settings** take mouse clicks: the left half goes back, the right half forward.
 - ▶️ A new track **no longer stays paused** when the last one was paused.
-
-**v2.13:**
-
-- 📂 **Your own audio files**: `bcd track.flac` or `bcd ~/Music`; a double click on a file can open the player too (switched on in the settings).
-- 🎚 A **sound equalizer**, a **palette** for the accent color, **its own Pulsar** in every style.
-- 🖼 The cover from the file's tags; playlists and albums show their total length.
-- 🆕 A **"What's new"** window after an update.
-- 📱 The phone can **send a playlist to the computer**.
 
 <p align="center"><img src="docs/greeting.gif" alt="The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights" width="900"><br><sub>The three greetings: a synthwave sunrise, the logo gathering from falling stars, the northern lights</sub></p>
 
@@ -99,7 +101,7 @@ The script installs **mpv** and **yt-dlp**, downloads the latest release and cre
    | System | File |
    |---|---|
    | Windows | `blankcloud-windows-amd64.exe` (ARM: `-arm64.exe`) |
-   | Linux | `blankcloud-linux-amd64` / `-arm64` |
+   | Linux | `blankcloud-linux-amd64` / `-arm64` / `-386` (32-bit) |
    | macOS | `blankcloud-darwin-arm64` (M1–M4) / `-amd64` (Intel) |
 
 2. Install [mpv](https://mpv.io/installation/) and [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation). On Windows: `winget install mpv-player.mpv-CI.MSVC yt-dlp.yt-dlp`.
@@ -142,7 +144,7 @@ On Windows it also works from **Win+R**. On the first run the player asks for a 
 ## Features
 
 <a name="search"></a>
-### 🔎 Search — four sources
+### 🔎 Search — six sources
 
 `/` searches, `Tab` switches the source:
 
@@ -151,6 +153,8 @@ On Windows it also works from **Win+R**. On the first run the player asks for a 
 | **YTM** (default) | YouTube Music: tracks, **artists**, **albums** and **playlists** |
 | **YT** | YouTube videos |
 | **SC** | SoundCloud |
+| **LOC** | your music folder on this computer, CUE tracks included ([more](#own-music)) |
+| **SUB** | your Subsonic / Navidrome server, once it is set up ([more](#own-music)) |
 | **LIB** | your playlists, offline |
 
 The junk filter hides previews, karaoke versions and duplicates. The number of results and the filter are set in `Z`.
@@ -207,6 +211,14 @@ The ASCII cover spins in 3D and takes its colors from the real one. `X` turns it
 - An opened album or playlist is saved to your library with a double `F`.
 - Everything is stored locally; updates and reinstalls do not touch the library.
 
+<a name="own-music"></a>
+### 💿 Your own music: files, CUE, music folder, Subsonic
+
+- **Files and folders**: `bcd track.flac`, `bcd ~/Music/Album`, or a path typed into the search line. FLAC, WAV, ALAC, APE, WavPack, TTA, DSF, Opus, OGG, MP3, M4A and more: mpv plays them as they are, nothing is re-encoded.
+- **CUE sheets**: `bcd album.cue`, or a folder with an image and its `.cue`. Each track of the sheet is a row of its own; sheets in Windows-1251 work too.
+- **Your music folder**: the **LOC** search source looks through it by artist, album and file names. It is the system's Music folder (`~/Music`, `~/Музыка`, `XDG_MUSIC_DIR`), or set your own with `blankcloud --music-dir ~/path` (`--music-dir -` goes back).
+- **Subsonic / Navidrome / Airsonic / Gonic**: `blankcloud --subsonic` asks for the address, user and password, checks them and keeps only a salted token. After that **SUB** appears among the search sources (`Tab`); `*` brings random songs.
+
 <a name="playback"></a>
 ### ▶ Playback
 
@@ -225,7 +237,9 @@ Everything is clickable: a double click plays a track, a right click adds it to 
 <a name="themes"></a>
 ### 🎨 Themes & look
 
-7 themes (`T`): chrome, aqua, sunset, mono, neon, **adapted** (colors from the cover) and **custom** — from one accent color or from eight by hand. Works in Windows Terminal and in the classic cmd.exe.
+12 themes (`T`): chrome, aqua, sunset, mono, neon, the dark **midnight**, **forest**, **ember**, **abyss** and **void** (for pure black screens), **adapted** (colors from the cover) and **custom** — from one accent color or from eight by hand. Works in Windows Terminal and in the classic cmd.exe.
+
+The status and keys bar can sit at the top: `blankcloud --bar-top` for one run, or Settings → Style → **Status and keys bar** to keep it.
 
 <p align="center"><img src="docs/themes.png" alt="Themes: chrome · aqua · sunset · mono (switch with T)" width="900"><br><sub>Themes: chrome · aqua · sunset · mono (switch with <code>T</code>)</sub></p>
 
@@ -340,6 +354,8 @@ The settings live in `config.json`: `%APPDATA%\blankcloud` on Windows, `~/.confi
   "spin_speed": 2,
   "search_limit": 30,
   "eq_mode": "orb",
+  "bar_top": true,
+  "music_dirs": ["~/Music"],
   "no_auto_update": false,
   "keys": { "wave": "v", "next": "right", "seekFwd": "." }
 }
@@ -354,6 +370,13 @@ API keys are stored **only on your computer**.
 <a name="faq"></a>
 
 ## FAQ
+
+<a name="why"></a>
+**Why another player? There are cmus, termusic and plain mpv.** They are good players for music you already have on disk. BlankCloud starts from the other end: it searches and streams YouTube Music, YouTube and SoundCloud with no account, opens artist pages and albums, imports Spotify / YouTube playlists by link, makes an endless **wave** of similar tracks, shows synced lyrics (karaoke), links to an Android app, and looks the part (styles, themes, the spinning cover). Your own files, CUE sheets and a Subsonic server work too, so one player covers both. Plain mpv is what plays the sound inside BlankCloud; BlankCloud adds the search, the library and the interface around it.
+
+**What outputs the sound? Where does the PCM go?** BlankCloud does not touch the audio itself. It starts one hidden **mpv** and drives it over mpv's JSON IPC. mpv (with FFmpeg) decodes the stream or the file and sends the PCM to the system's audio API through its own output: WASAPI on Windows, PipeWire / PulseAudio / ALSA on Linux, CoreAudio on macOS. Choose the device with `BLANKCLOUD_MPV_ARGS="--audio-device=…"` (`mpv --audio-device=help` lists them). The equalizer is an FFmpeg filter inside mpv; the visualizer only reads loudness levels from mpv's `astats` filter, not the raw samples.
+
+**Does it work with mpd?** No: BlankCloud runs its own mpv and is not an mpd client or server. On Linux it speaks **MPRIS**, so `playerctl`, media keys, desktop media widgets and KDE Connect control it.
 
 **YouTube stopped playing.** Update yt-dlp: `yt-dlp -U` or `winget upgrade yt-dlp.yt-dlp`.
 
