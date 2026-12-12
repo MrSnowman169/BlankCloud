@@ -44,7 +44,30 @@ func expandPath(s string) string {
 			s = filepath.Join(home, s[1:])
 		}
 	}
+	// "Korn/1994\ -\ Korn": the macOS Terminal escapes spaces like this when a folder is
+	// dragged in, and so does tab completion; inside quotes the shell keeps the backslashes
+	if !isWindows && strings.Contains(s, `\`) {
+		if _, err := os.Stat(s); err != nil {
+			if u := shellUnescape(s); u != s {
+				if _, err := os.Stat(u); err == nil {
+					s = u
+				}
+			}
+		}
+	}
 	return s
+}
+
+// shellUnescape: `1994\ -\ Korn` → `1994 - Korn` (a backslash keeps the next character as it is)
+func shellUnescape(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) {
+			i++
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 // pathExists: the text is a file or a folder on this machine (not a search query)
