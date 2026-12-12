@@ -23,6 +23,7 @@ esac
 case "$(uname -m)" in
   x86_64|amd64)  arch=amd64 ;;
   aarch64|arm64) arch=arm64 ;;
+  i386|i486|i586|i686|x86) arch=386 ;;   # 32-bit PCs (since 2.15)
   *) warn "unsupported CPU: $(uname -m)"; exit 1 ;;
 esac
 mkdir -p "$BIN"
@@ -47,6 +48,7 @@ if has yt-dlp; then ok yt-dlp; else
       curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos -o "$BIN/yt-dlp"; chmod +x "$BIN/yt-dlp"; fi
   else
     asset=yt-dlp_linux; [ "$arch" = arm64 ] && asset=yt-dlp_linux_aarch64
+    [ "$arch" = 386 ] && asset=yt-dlp   # no 32-bit build of yt-dlp: the zipapp, it runs on python3
     curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/latest/download/$asset" -o "$BIN/yt-dlp"
     chmod +x "$BIN/yt-dlp"
   fi

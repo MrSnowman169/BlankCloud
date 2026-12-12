@@ -23,7 +23,7 @@ type Config struct {
 	SoundCloudClientID string            `json:"soundcloud_client_id"`
 	MpvPath            string            `json:"mpv_path,omitempty"`
 	Volume             int               `json:"volume"`
-	Style              string            `json:"style,omitempty"` // interface style: legacy (default) | retro | cyber | zen | cosmos
+	Style              string            `json:"style,omitempty"` // interface style: legacy (default) | static | custom | retro | cyber | zen | cosmos
 	Theme              string            `json:"theme,omitempty"`
 	Lang               string            `json:"lang,omitempty"`
 	Custom             CustomTheme       `json:"custom_theme,omitempty"`
@@ -50,6 +50,10 @@ type Config struct {
 	LinkToken          string            `json:"link_token,omitempty"`         // phone link: the secret inside the QR code
 	LinkPhone          string            `json:"link_phone,omitempty"`         // id of the one paired phone
 	LinkPhoneName      string            `json:"link_phone_name,omitempty"`
+	MusicDirs          []string          `json:"music_dirs,omitempty"` // LOC search: music folders (none = the system's Music folder)
+	Subsonic           SubsonicConf      `json:"subsonic,omitempty"`   // SUB search: your Subsonic / Navidrome server
+	Layout             *LayoutConf       `json:"layout,omitempty"`     // the style constructor (style "custom")
+	BarTop             bool              `json:"bar_top,omitempty"`    // the player panel at the top of the window (--bar-top)
 	SetupDone          bool              `json:"setup_done"`
 }
 
@@ -206,3 +210,5 @@ func runSetup(c *Config) {
 	fmt.Println(cOK() + T("w.done") + cRst)
 	r.ReadString('\n')
 }
+
+var barTop bool // the player panel at the top of the window (--bar-top / bar_top)

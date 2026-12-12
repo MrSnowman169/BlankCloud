@@ -29,7 +29,7 @@ func newCover(n int) *Cover { return &Cover{n: n, px: make([][3]uint8, n*n)} }
 func fetchCover(u string) (*Cover, error) { return fetchCoverN(u, texN) }
 
 func fetchCoverN(u string, n int) (*Cover, error) {
-	req, _ := http.NewRequest("GET", u, nil)
+	req, _ := http.NewRequest("GET", subsonicResolve(u), nil)
 	req.Header.Set("User-Agent", ua)
 	resp, err := httpc.Do(req)
 	if err != nil {

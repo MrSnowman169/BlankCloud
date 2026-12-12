@@ -2,14 +2,24 @@ package main
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 )
 
 // search sources in Tab order. YTM (YouTube Music songs/albums/artists) is the default.
-var searchSources = []string{"ytm", "yt", "sc", "lib"}
+// LOC: the music folders of this computer; SUB: your Subsonic server (only once it is set up).
+var searchSources = []string{"ytm", "yt", "sc", "loc", "lib"}
 
-var srcLabel = map[string]string{"ytm": "YTM", "yt": "YT", "sc": "SC", "lib": "LIB"}
+var srcLabel = map[string]string{"ytm": "YTM", "yt": "YT", "sc": "SC", "loc": "LOC", "sub": "SUB", "lib": "LIB"}
+
+// useSubsonic: the SUB source joins the Tab order once a server is set up
+func useSubsonic(s SubsonicConf) {
+	subsonic = s
+	if s.ok() && !slices.Contains(searchSources, "sub") {
+		searchSources = slices.Insert(searchSources, len(searchSources)-1, "sub")
+	}
+}
 
 func nextSource(cur string, d int) string {
 	for i, s := range searchSources {

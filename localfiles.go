@@ -44,7 +44,30 @@ func expandPath(s string) string {
 			s = filepath.Join(home, s[1:])
 		}
 	}
+	// "Korn/1994\ -\ Korn": the macOS Terminal escapes spaces like this when a folder is
+	// dragged in, and so does tab completion; inside quotes the shell keeps the backslashes
+	if !isWindows && strings.Contains(s, `\`) {
+		if _, err := os.Stat(s); err != nil {
+			if u := shellUnescape(s); u != s {
+				if _, err := os.Stat(u); err == nil {
+					s = u
+				}
+			}
+		}
+	}
 	return s
+}
+
+// shellUnescape: `1994\ -\ Korn` → `1994 - Korn` (a backslash keeps the next character as it is)
+func shellUnescape(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) {
+			i++
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
 }
 
 // pathExists: the text is a file or a folder on this machine (not a search query)
@@ -78,7 +101,8 @@ func localTrack(p string) Track {
 	return t
 }
 
-// localTracks: files as given, folders with everything inside (sorted by path)
+// localTracks: files as given, folders with everything inside (sorted by path). A CUE sheet
+// stands for its album image: the image's tracks are listed and the image itself is not.
 func localTracks(paths []string) []Track {
 	var out []Track
 	seen := map[string]bool{}
@@ -91,6 +115,23 @@ func localTracks(paths []string) []Track {
 			out = append(out, localTrack(p))
 		}
 	}
+	// readCue: the sheet's tracks; its images count as seen, so they are not listed again
+	readCue := func(p string) []Track {
+		if a, err := filepath.Abs(p); err == nil {
+			p = a
+		}
+		if seen[p] {
+			return nil
+		}
+		seen[p] = true
+		_, ts, files := parseCue(p)
+		for _, f := range files {
+			if len(ts) > 0 { // a broken sheet: its image still plays as one file
+				seen[f] = true
+			}
+		}
+		return ts
+	}
 	for _, p := range paths {
 		p = expandPath(p)
 		st, err := os.Stat(p)
@@ -98,7 +139,11 @@ func localTracks(paths []string) []Track {
 			continue
 		}
 		if !st.IsDir() {
-			add(p)
+			if isCueFile(p) {
+				out = append(out, readCue(p)...)
+			} else {
+				add(p)
+			}
 			continue
 		}
 		var files []string
@@ -109,8 +154,18 @@ func localTracks(paths []string) []Track {
 			return nil
 		})
 		sort.Strings(files)
+		cues := map[string][]Track{} // sheets first, so their images are known before the files are added
 		for _, f := range files {
-			add(f)
+			if isCueFile(f) {
+				cues[f] = readCue(f)
+			}
+		}
+		for _, f := range files {
+			if isCueFile(f) {
+				out = append(out, cues[f]...)
+			} else {
+				add(f)
+			}
 		}
 	}
 	return out
@@ -126,6 +181,8 @@ func localPlaylist(paths []string) *Playlist {
 		p := expandPath(paths[0])
 		if st, err := os.Stat(p); err == nil && st.IsDir() {
 			name = filepath.Base(p)
+		} else if album, _, _ := parseCue(p); isCueFile(p) && album != "" {
+			name = album
 		} else {
 			name = filepath.Base(filepath.Dir(ts[0].URL))
 		}
@@ -133,8 +190,36 @@ func localPlaylist(paths []string) *Playlist {
 	return &Playlist{Name: sanitize(name), Tracks: ts}
 }
 
-// openFilesMsg: files to show as a list and to start playing
-type openFilesMsg struct{ p *Playlist }
+// missingPaths: the paths that are neither a file nor a folder here (shown as an error
+// instead of starting silently with nothing to play)
+func missingPaths(paths []string) []string {
+	var out []string
+	for _, p := range paths {
+		if _, err := os.Stat(expandPath(p)); err != nil {
+			out = append(out, strings.TrimSpace(p))
+		}
+	}
+	return out
+}
+
+// looksLikePath: typed text that can only mean a place on disk ("/…", "~/…", "./…", "C:\…",
+// "file://…"), so a mistyped path is reported and not sent to a web search. "AC/DC" stays a query.
+func looksLikePath(s string) bool {
+	s = strings.Trim(strings.TrimSpace(s), `"'`)
+	for _, pre := range []string{"/", "~/", "~\\", "./", "../", ".\\", "..\\", "file://", "\\\\"} {
+		if strings.HasPrefix(s, pre) {
+			return true
+		}
+	}
+	return len(s) > 2 && s[1] == ':' && (s[2] == '\\' || s[2] == '/') &&
+		((s[0] >= 'a' && s[0] <= 'z') || (s[0] >= 'A' && s[0] <= 'Z'))
+}
+
+// openFilesMsg: files to show as a list and to start playing; missing: paths that were not found
+type openFilesMsg struct {
+	p       *Playlist
+	missing []string
+}
 
 // evMeta: tags of the file mpv has just opened
 type evMeta struct{ Title, Artist string }

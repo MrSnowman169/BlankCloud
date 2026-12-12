@@ -181,6 +181,14 @@ func (m *model) lyricNote(rows, w int, s string) []string {
 	c.text((w-runewidth.StringWidth(s))/2, rows/2, s, mustHex(th.Dim), false)
 	hint := Tf("karaokeHint", keyLabel(bindings["karaoke"]))
 	c.text((w-runewidth.StringWidth(hint))/2, rows/2+2, hint, mustHex(th.Deep), false)
-	c.stars(time.Now())
+	c.stars(starTime())
 	return c.lines()
+}
+
+// starTime: the clock the corner stars twinkle by; in the Static style they stand still
+func starTime() time.Time {
+	if stillOn {
+		return time.UnixMilli(0)
+	}
+	return time.Now()
 }

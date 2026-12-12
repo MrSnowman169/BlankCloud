@@ -16,7 +16,7 @@ Your music. Your terminal. Your performance.
 [English](README.md) · [Русский](README.ru.md) · **Українська**
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%B5%20%D1%83%202.14-A6F0C8?style=for-the-badge" alt="🆕 Нове у 2.14"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%B5%20%D1%83%202.15-A6F0C8?style=for-the-badge" alt="🆕 Нове у 2.15"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20%D0%9E%D0%B1%D0%BA%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD%D0%BA%D0%B0%20%E2%86%92%20%D0%BC%D0%B0%D0%BB%D1%8E%D0%BD%D0%BE%D0%BA-8FD3FF?style=for-the-badge" alt="✨ Обкладинка → малюнок"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20%D0%9F%D0%BE%D1%88%D1%83%D0%BA-C6B4FF?style=for-the-badge" alt="🔎 Пошук"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20%D0%90%D1%80%D1%82%D0%B8%D1%81%D1%82%D0%B8%20%D1%82%D0%B0%20%D0%B0%D0%BB%D1%8C%D0%B1%D0%BE%D0%BC%D0%B8-FF8FB1?style=for-the-badge" alt="🎤 Артисти та альбоми"></a>
@@ -25,6 +25,7 @@ Your music. Your terminal. Your performance.
 <a href="#wave"><img src="https://img.shields.io/badge/%E3%80%B0%20%D0%A5%D0%B2%D0%B8%D0%BB%D1%8F-FFB48C?style=for-the-badge" alt="〰 Хвиля"></a>
 <a href="#cover-art"><img src="https://img.shields.io/badge/%F0%9F%92%BF%20%D0%9E%D0%B1%D0%BA%D0%BB%D0%B0%D0%B4%D0%B8%D0%BD%D0%BA%D0%B0-FF8FB1?style=for-the-badge" alt="💿 Обкладинка"></a>
 <a href="#library"><img src="https://img.shields.io/badge/%F0%9F%93%82%20%D0%91%D1%96%D0%B1%D0%BB%D1%96%D0%BE%D1%82%D0%B5%D0%BA%D0%B0-8FD3FF?style=for-the-badge" alt="📂 Бібліотека"></a>
+<a href="#own-music"><img src="https://img.shields.io/badge/%F0%9F%92%BF%20%D0%A1%D0%B2%D0%BE%D1%8F%20%D0%BC%D1%83%D0%B7%D0%B8%D0%BA%D0%B0%20%D1%96%20Subsonic-FFB48C?style=for-the-badge" alt="💿 Своя музика і Subsonic"></a>
 <a href="#playback"><img src="https://img.shields.io/badge/%E2%96%B6%20%D0%92%D1%96%D0%B4%D1%82%D0%B2%D0%BE%D1%80%D0%B5%D0%BD%D0%BD%D1%8F-C6B4FF?style=for-the-badge" alt="▶ Відтворення"></a>
 <a href="#mouse"><img src="https://img.shields.io/badge/%F0%9F%96%B1%20%D0%9C%D0%B8%D1%88%D0%B0-A6F0C8?style=for-the-badge" alt="🖱 Миша"></a>
 <a href="#themes"><img src="https://img.shields.io/badge/%F0%9F%8E%A8%20%D0%A2%D0%B5%D0%BC%D0%B8-FFB48C?style=for-the-badge" alt="🎨 Теми"></a>
@@ -48,19 +49,22 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 Нове у v2.14
+### 🆕 Нове у v2.15
+
+- 💿 **CUE-листи**: образ альбому (FLAC, WAV, APE, TTA…) зі своїм `.cue` грає по треках.
+- 📂 **Пошук LOC** по твоїй теці з музикою і **Subsonic / Navidrome** як джерело **SUB**. Докладніше в розділі [Своя музика](#own-music).
+- 🔝 **`--bar-top`** ставить панель статусу і клавіш нагору (або Налаштування → Стиль).
+- 🌙 **П'ять нових темних тем**: midnight, forest, ember, abyss, void.
+- 🧘 Стиль **Static**: рухається лише візуалізатор, для тих, хто не любить багато руху.
+- 🧩 **Конструктор стилю**: пересувай колонки, змінюй їхній розмір і розмір обкладинки, ховай зайве — усе видно одразу (Налаштування → Стиль → Конструктор стилю).
+- 🐧 Збірка для **32-бітного Linux**: `blankcloud-linux-386`.
+- 🍏 macOS: тека, **перетягнута в Термінал** (`Korn/1994\ -\ Korn`), відкривається; на шлях, якого немає, плеєр тепер так і каже.
+
+**v2.14:**
 
 - 📱 **Перенесення плейлистів з комп'ютера на телефон** знову працює.
 - 🖱 **Стрілки ‹ › у налаштуваннях** натискаються мишею: ліва половина — назад, права — вперед.
 - ▶️ Новий трек **більше не лишається на паузі**, якщо попередній було зупинено.
-
-**v2.13:**
-
-- 📂 **Свої аудіофайли**: `bcd трек.flac` або `bcd ~/Музика`; подвійний клік по файлу теж може відкривати плеєр (вмикається в налаштуваннях).
-- 🎚 **Еквалайзер**, **палітра** для акцентного кольору, **свій Пульсар** у кожному стилі.
-- 🖼 Обкладинка з тегів файлу; у плейлистів і альбомів видно загальну тривалість.
-- 🆕 Вікно **«Що нового»** після оновлення.
-- 📱 Телефон може **надіслати плейлист на комп'ютер**.
 
 <p align="center"><img src="docs/greeting.gif" alt="Три привітання: схід сонця в стилі synthwave, логотип із падаючих зірок, північне сяйво" width="900"><br><sub>Три привітання: схід сонця в стилі synthwave, логотип із падаючих зірок, північне сяйво</sub></p>
 
@@ -98,7 +102,7 @@ curl -fsSL https://raw.githubusercontent.com/MrSnowman169/BlankCloud/main/instal
    | Система | Файл |
    |---|---|
    | Windows | `blankcloud-windows-amd64.exe` (ARM: `-arm64.exe`) |
-   | Linux | `blankcloud-linux-amd64` / `-arm64` |
+   | Linux | `blankcloud-linux-amd64` / `-arm64` / `-386` (32 біти) |
    | macOS | `blankcloud-darwin-arm64` (M1–M4) / `-amd64` (Intel) |
 
 2. Постав [mpv](https://mpv.io/installation/) і [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation). На Windows: `winget install mpv-player.mpv-CI.MSVC yt-dlp.yt-dlp`.
@@ -141,7 +145,7 @@ blankcloud        або        bcd
 ## Усі функції
 
 <a name="search"></a>
-### 🔎 Пошук — чотири джерела
+### 🔎 Пошук — шість джерел
 
 `/` — пошук, `Tab` — змінити джерело:
 
@@ -150,6 +154,8 @@ blankcloud        або        bcd
 | **YTM** (за замовчуванням) | YouTube Music: треки, **артисти**, **альбоми** і **плейлисти** |
 | **YT** | відео YouTube |
 | **SC** | SoundCloud |
+| **LOC** | твоя тека з музикою на цьому комп'ютері, разом із треками CUE ([докладніше](#own-music)) |
+| **SUB** | твій сервер Subsonic / Navidrome, коли його налаштовано ([докладніше](#own-music)) |
 | **LIB** | твої плейлисти, без інтернету |
 
 Фільтр сміття ховає прев'ю, караоке-версії та дублі. Кількість результатів і фільтр налаштовуються в `Z`.
@@ -206,6 +212,14 @@ ASCII-обкладинка крутиться в 3D і бере кольори �
 - Відкритий альбом або плейлист зберігається собі подвійним `F`.
 - Усе зберігається локально; оновлення і перевстановлення бібліотеку не чіпають.
 
+<a name="own-music"></a>
+### 💿 Своя музика: файли, CUE, тека з музикою, Subsonic
+
+- **Файли і теки**: `bcd трек.flac`, `bcd ~/Музика/Альбом` або шлях у рядку пошуку. FLAC, WAV, ALAC, APE, WavPack, TTA, DSF, Opus, OGG, MP3, M4A та інші: mpv грає їх як є, без перекодування.
+- **CUE-листи**: `bcd альбом.cue` або тека з образом і його `.cue`. Кожен трек листа — окремий рядок; листи у Windows-1251 теж читаються.
+- **Тека з музикою**: джерело пошуку **LOC** шукає в ній за виконавцем, альбомом та іменами файлів. Це системна тека «Музика» (`~/Music`, `~/Музика`, `XDG_MUSIC_DIR`) або своя: `blankcloud --music-dir ~/шлях` (`--music-dir -` повертає системну).
+- **Subsonic / Navidrome / Airsonic / Gonic**: `blankcloud --subsonic` спитає адресу, користувача і пароль, перевірить їх і збереже лише токен із сіллю. Після цього серед джерел пошуку (`Tab`) з'явиться **SUB**; `*` — випадкові пісні.
+
 <a name="playback"></a>
 ### ▶ Відтворення
 
@@ -224,7 +238,9 @@ ASCII-обкладинка крутиться в 3D і бере кольори �
 <a name="themes"></a>
 ### 🎨 Теми та вигляд
 
-7 тем (`T`): chrome, aqua, sunset, mono, neon, **adapted** (кольори з обкладинки) і **своя** — з одного акцентного кольору або з восьми вручну. Працює у Windows Terminal і в класичному cmd.exe.
+12 тем (`T`): chrome, aqua, sunset, mono, neon, темні **midnight**, **forest**, **ember**, **abyss** і **void** (для суто чорних екранів), **adapted** (кольори з обкладинки) і **своя** — з одного акцентного кольору або з восьми вручну. Працює у Windows Terminal і в класичному cmd.exe.
+
+Панель статусу і клавіш можна поставити нагору: `blankcloud --bar-top` на один запуск або Налаштування → Стиль → **Панель статусу і клавіш**, щоб так було завжди.
 
 <p align="center"><img src="docs/themes.png" alt="Теми: chrome · aqua · sunset · mono (перемикання — T)" width="900"><br><sub>Теми: chrome · aqua · sunset · mono (перемикання — <code>T</code>)</sub></p>
 
@@ -236,10 +252,25 @@ ASCII-обкладинка крутиться в 3D і бере кольори �
 | Стиль | Що це |
 |---|---|
 | **Legacy** (за замовчуванням) | звичний BlankCloud: плеєр, плейлисти, треки |
+| **Static** | екран Legacy, де рухається лише візуалізатор: без анімацій входу і виходу, обкладинка дивиться прямо, без спінерів і блимання |
+| **Custom** | твоє розташування з конструктора стилю (нижче) |
 | **Retro** | комп'ютер кінця 80-х з касетною декою |
 | **Cyberpunk** | HUD нетраннера з голографічною обкладинкою |
 | **Zen** | туш і папір: одна колонка і коло енсо |
 | **Cosmos** | трек — планета з орбітою замість смуги прогресу |
+
+**Конструктор стилю** (Налаштування → Стиль → **Конструктор стилю**, Enter) вмикає стиль Custom і відкриває редактор просто поверх екрана: кожна зміна видна одразу й одразу зберігається.
+
+| Клавіша | Що робить |
+|---|---|
+| `Tab` / `↑` `↓` | вибрати: колонку «Зараз грає», обкладинку, плейлисти, треки, панель статусу |
+| `←` `→` | посунути колонку вліво чи вправо; обкладинку — над кнопками чи під ними; панель статусу — нагору чи вниз |
+| `+` `−` | зробити колонку чи обкладинку більшою чи меншою |
+| `H` | сховати чи показати обкладинку, плейлисти чи треки |
+| `R` | повернути розташування за замовчуванням |
+| `Enter` / `Esc` | готово |
+
+Розташування зберігається в `config.json` у полі `"layout"`.
 
 <p align="center"><img src="docs/style-retro.png" alt="Retro: касетна дека, індикатори рівня і розкладка файлового менеджера" width="900"><br><sub>Retro: касетна дека, індикатори рівня і розкладка файлового менеджера</sub></p>
 
@@ -318,6 +349,10 @@ blankcloud --install     команди blankcloud / bcd
 blankcloud --uninstall   прибрати команди (--purge — разом з даними)
 blankcloud --update      поставити нову версію зараз
 blankcloud --version
+blankcloud --bar-top     панель статусу і клавіш угорі (на цей запуск)
+blankcloud --music-dir ~/Музика   тека для пошуку LOC (- — системна)
+blankcloud --subsonic    під'єднати свій сервер Subsonic / Navidrome
+blankcloud альбом.cue    зіграти файл, теку або CUE-лист
 ```
 
 <details>
@@ -339,6 +374,8 @@ blankcloud --version
   "spin_speed": 2,
   "search_limit": 30,
   "eq_mode": "orb",
+  "bar_top": true,
+  "music_dirs": ["~/Музика"],
   "no_auto_update": false,
   "keys": { "wave": "v", "next": "right", "seekFwd": "." }
 }
@@ -353,6 +390,13 @@ blankcloud --version
 <a name="faq"></a>
 
 ## Часті питання
+
+<a name="why"></a>
+**Навіщо ще один плеєр, якщо є cmus, termusic і просто mpv?** Це добрі плеєри для музики, яка вже лежить на диску. BlankCloud починає з іншого боку: шукає і грає YouTube Music, YouTube і SoundCloud без акаунта, відкриває сторінки виконавців і альбоми, імпортує плейлисти Spotify і YouTube за посиланням, крутить нескінченну **хвилю** схожих треків, показує синхронний текст (караоке), зв'язується із застосунком для Android і гарно виглядає (стилі, теми, обертова обкладинка). Свої файли, CUE-листи і сервер Subsonic теж працюють, тож один плеєр закриває і те, і те. Звук усередині BlankCloud грає саме mpv; BlankCloud додає навколо нього пошук, бібліотеку та інтерфейс.
+
+**Чим виводиться звук і куди йде PCM?** BlankCloud сам звуку не торкається. Він запускає один прихований **mpv** і керує ним через JSON IPC. mpv (з FFmpeg) декодує потік або файл і віддає PCM у звуковий API системи через свій вивід: WASAPI у Windows, PipeWire / PulseAudio / ALSA у Linux, CoreAudio у macOS. Пристрій обирається так: `BLANKCLOUD_MPV_ARGS="--audio-device=…"` (список — `mpv --audio-device=help`). Еквалайзер — фільтр FFmpeg усередині mpv; візуалізатор бере лише рівні гучності з фільтра `astats`, а не самі семпли.
+
+**Чи працює з mpd?** Ні: BlankCloud запускає свій mpv і не є ні клієнтом, ні сервером mpd. У Linux він підтримує **MPRIS**, тож ним керують `playerctl`, медіакнопки, медіавіджети робочого столу і KDE Connect.
 
 **YouTube перестав грати.** Онови yt-dlp: `yt-dlp -U` або `winget upgrade yt-dlp.yt-dlp`.
 

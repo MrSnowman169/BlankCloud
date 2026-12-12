@@ -1,9 +1,15 @@
-### What's new in v2.14 / Что нового / Що нового
+### What's new in v2.15 / Что нового / Що нового
 
-- 📱 **Playlists move from the computer to the phone again**: the phone said "the PC does not answer" when the computer had an empty playlist
-- 🖱 The **‹ › arrows in the settings** take mouse clicks: the left half of the value goes back, the right half forward
-- ▶️ A new track **no longer stays paused** when the last one was paused (the player showed PLAY but was silent)
-- 🛠 Small fixes
+- 💿 **CUE sheets**: an album image (FLAC, WAV, APE, TTA…) with its `.cue` plays track by track, Windows-1251 sheets included
+- 📂 **Your own music**: the new **LOC** search source looks through your music folder (`--music-dir PATH` to pick one)
+- 🛰 **Subsonic / Navidrome** as the **SUB** search source: `blankcloud --subsonic` asks for the server, user and password and keeps only a salted token
+- 🔝 **`--bar-top`** puts the status and key bar at the top (or Settings → Style → Status and key bar)
+- 🌙 **Five new dark themes**: midnight, forest, ember, abyss, void
+- 🧘 **Static** style: nothing moves but the visualizer (no start and exit animations, the cover does not spin)
+- 🧩 **Style constructor** (Settings → Style): move and resize the columns and the cover, hide what you don't need; every change shows at once
+- 🐧 **32-bit Linux** build: `blankcloud-linux-386`
+- 🍏 **macOS**: a folder dragged into Terminal (`Korn/1994\ -\ Korn`) opens, and a path that does not exist now says "path not found" instead of searching the web
+- ❓ README answers: why another player, what outputs the sound, mpd and MPRIS
 - 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 
 ### Install / Встановлення / Установка
@@ -25,7 +31,7 @@ Needs [mpv](https://mpv.io) and [yt-dlp](https://github.com/yt-dlp/yt-dlp); the 
 |---|---|
 | `blankcloud-windows-amd64.exe` | Windows |
 | `blankcloud-windows-arm64.exe` | Windows on ARM |
-| `blankcloud-linux-amd64` / `-arm64` | Linux |
+| `blankcloud-linux-amd64` / `-arm64` / `-386` | Linux (64-bit, ARM, 32-bit) |
 | `blankcloud-darwin-arm64` / `-amd64` | macOS (Apple Silicon / Intel) |
 
 📖 [English](https://github.com/MrSnowman169/BlankCloud#readme) · [Русский](https://github.com/MrSnowman169/BlankCloud/blob/main/README.ru.md) · [Українська](https://github.com/MrSnowman169/BlankCloud/blob/main/README.uk.md)

@@ -38,6 +38,22 @@ var themes = []Theme{
 	{Name: "neon",
 		A: [3]float64{0, 255, 240}, B: [3]float64{255, 60, 220}, C: [3]float64{60, 124, 255},
 		Text: "#C8D2E6", Dim: "#5A6488", Deep: "#2A2F55", Play: "#B4FF3C", Back: [3]float64{150, 40, 140}},
+	// darker, quieter palettes (2.15): muted accents and deep panels for dark terminals at night
+	{Name: "midnight", // ink blue + violet
+		A: [3]float64{120, 160, 240}, B: [3]float64{170, 140, 240}, C: [3]float64{60, 70, 110},
+		Text: "#C4CBE8", Dim: "#5A6290", Deep: "#1C2033", Play: "#9AD7A0", Back: [3]float64{40, 48, 96}},
+	{Name: "forest", // moss + dry grass
+		A: [3]float64{120, 200, 140}, B: [3]float64{200, 190, 110}, C: [3]float64{60, 100, 70},
+		Text: "#D3DCCB", Dim: "#5E6E5A", Deep: "#1D2620", Play: "#E8C872", Back: [3]float64{40, 80, 50}},
+	{Name: "ember", // embers in the dark: amber + brick
+		A: [3]float64{240, 140, 80}, B: [3]float64{220, 100, 100}, C: [3]float64{120, 60, 50},
+		Text: "#E8D8CC", Dim: "#7A6058", Deep: "#2A1C18", Play: "#F4D06F", Back: [3]float64{120, 50, 30}},
+	{Name: "abyss", // deep water: teal + sea blue
+		A: [3]float64{70, 200, 200}, B: [3]float64{90, 140, 225}, C: [3]float64{30, 80, 100},
+		Text: "#C8E0E4", Dim: "#4E6E78", Deep: "#10242A", Play: "#7FE3B0", Back: [3]float64{20, 70, 90}},
+	{Name: "void", // for pure black (OLED) screens: bright accents, almost black panels
+		A: [3]float64{200, 130, 255}, B: [3]float64{90, 220, 255}, C: [3]float64{80, 60, 120},
+		Text: "#E6E6F0", Dim: "#5C5C70", Deep: "#16161E", Play: "#5CFFB0", Back: [3]float64{70, 40, 110}},
 }
 
 var (

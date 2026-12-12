@@ -31,13 +31,36 @@ func main() {
 	applyTheme(cfg.Theme)
 	loadKeys(cfg.Keys)
 
+	useSubsonic(cfg.Subsonic)
+	barTop = cfg.BarTop
+
 	var files []string
-	for _, a := range os.Args[1:] {
+	args := os.Args[1:]
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		if !strings.HasPrefix(a, "-") || a == "-" {
 			files = append(files, a) // audio files / folders to play (also how a file manager starts us)
 			continue
 		}
+		if v, ok := strings.CutPrefix(a, "--music-dir="); ok {
+			fmt.Println(setMusicDir(cfg, v))
+			return
+		}
 		switch a {
+		case "--bar-top": // the player panel at the top for this run (bar_top in config.json: always)
+			barTop = true
+		case "--bar-bottom":
+			barTop = false
+		case "--music-dir":
+			v := ""
+			if i+1 < len(args) {
+				v = args[i+1]
+			}
+			fmt.Println(setMusicDir(cfg, v))
+			return
+		case "--subsonic":
+			setupSubsonic(cfg)
+			return
 		case "--setup", "-s":
 			cfg.SetupDone = false
 		case "--install":
@@ -68,7 +91,7 @@ func main() {
 	m := newModel(cfg, lib)
 	lowPerfOn = cfg.LowPerf
 	m.checkNews(fresh)
-	if !cfg.NoIntro && !cfg.LowPerf && len(files) == 0 { // opened with a file: straight to the music
+	if !cfg.NoIntro && !cfg.LowPerf && !curStyle(cfg).still && len(files) == 0 { // opened with a file: straight to the music
 		m.anim = newAnim(cfg, false)
 	}
 	// own signal handling: closing the window (X) plays a short farewell first
@@ -89,8 +112,9 @@ func main() {
 		m.player = pl
 	}
 
-	if p := localPlaylist(files); p != nil {
-		go prog.Send(openFilesMsg{p})
+	if len(files) > 0 {
+		msg := openFilesMsg{p: localPlaylist(files), missing: missingPaths(files)}
+		go prog.Send(msg) // also when nothing was found: the error is shown instead of a silent start
 	}
 
 	restoreIcon := setWindowIcon() // BlankCloud icon in Alt+Tab / taskbar while running

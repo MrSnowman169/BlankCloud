@@ -17,7 +17,7 @@ type setRow struct {
 }
 
 func (m *model) setRows() []setRow {
-	r := []setRow{{"hdr", "s.hStyle"}, {"style", ""}, {"hdr", "s.hTheme"}, {"theme", ""}, {"cmode", ""}}
+	r := []setRow{{"hdr", "s.hStyle"}, {"style", ""}, {"layout", ""}, {"bar", ""}, {"hdr", "s.hTheme"}, {"theme", ""}, {"cmode", ""}}
 	if m.cfg.Custom.Mode == "manual" {
 		for _, k := range customColorKeys {
 			r = append(r, setRow{"color", k})
@@ -162,6 +162,10 @@ func (m *model) setChange(d int) {
 		m.cfg.LowPerf = !m.cfg.LowPerf
 		lowPerfOn = m.cfg.LowPerf
 		m.saveCfg()
+	case "bar":
+		barTop = !barTop
+		m.cfg.BarTop = barTop
+		m.saveCfg()
 	case "eqOn":
 		m.cfg.EQOn = !m.cfg.EQOn
 		m.applyEQ()
@@ -192,8 +196,10 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar":
 		m.setChange(1)
+	case "layout":
+		m.openLayoutEditor()
 	case "eqBand": // Enter puts a band back to zero
 		i, _ := strconv.Atoi(r.id)
 		b := eqBands(m.cfg)
@@ -368,6 +374,8 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 		switch r.kind {
 		case "style":
 			label, value = T("s.style"), "‹ "+curStyle(m.cfg).name+" ›"
+		case "layout":
+			label, value = T("s.layout"), T("s.layoutOpen")
 		case "theme":
 			label, value = T("s.theme"), "‹ "+th.Name+" ›"
 		case "cmode":
@@ -415,6 +423,9 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 			if off {
 				v = T("s.animOff")
 			}
+			if curStyle(m.cfg).still { // the Static style has none
+				v = T("s.animOff") + " (Static)"
+			}
 			label, value = T("s."+r.kind), "‹ "+v+" ›"
 		case "update":
 			v := T("s.updOn")
@@ -434,6 +445,15 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.animOff")
 			}
 			label, value = T("s.discPh"), "‹ "+v+" ›"
+		case "bar":
+			v := T("s.barBottom")
+			if barTop {
+				v = T("s.barTop")
+			}
+			if curStyle(m.cfg).id == "zen" { // Zen keeps its own place for the line
+				v += " (Zen —)"
+			}
+			label, value = T("s.bar"), "‹ "+v+" ›"
 		case "lowperf":
 			v := T("s.animOff")
 			if m.cfg.LowPerf {
