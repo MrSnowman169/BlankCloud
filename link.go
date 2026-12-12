@@ -629,7 +629,7 @@ func (m *model) toPhone() {
 		m.setStatus(errMsg(T("link.nothing")))
 		return
 	}
-	if isLocal(*np) {
+	if isLocal(*np) || np.Source == "sub" { // the phone can't reach this computer's files or the server's login
 		m.setStatus(errMsg(T("link.localNo")))
 		return
 	}

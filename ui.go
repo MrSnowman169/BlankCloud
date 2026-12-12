@@ -552,12 +552,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			break
 		}
 		src := srcLabel[msg.src]
-		if !m.cfg.ShowJunk && msg.src != "lib" {
+		if !m.cfg.ShowJunk && msg.src != "lib" && msg.src != "loc" && msg.src != "sub" { // your own music is never junk
 			msg.tracks = cleanResults(msg.tracks)
 		}
 		m.showList(&Playlist{Name: msg.q + " [" + src + "]", Tracks: msg.tracks})
 		m.more = nil
-		if searchLimit(m.cfg) < 0 && (msg.more != "" || (msg.src != "ytm" && len(msg.tracks) >= msg.asked*3/4)) {
+		if searchLimit(m.cfg) < 0 && (msg.more != "" || ((msg.src == "yt" || msg.src == "sc") && len(msg.tracks) >= msg.asked*3/4)) {
 			m.more = &moreState{list: m.search, src: msg.src, q: msg.q, token: msg.more, n: msg.asked}
 		}
 		m.setStatus(okMsg(Tf("found", len(msg.tracks))))
@@ -1461,6 +1461,8 @@ func srcTag(s string) string {
 		return lipgloss.NewStyle().Foreground(colOrange).Render("SC")
 	case "sp":
 		return lipgloss.NewStyle().Foreground(colGreen).Render("SP")
+	case "sub":
+		return stB.Render("SB")
 	}
 	return "  "
 }

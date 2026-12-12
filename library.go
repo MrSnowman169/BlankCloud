@@ -41,6 +41,9 @@ func (t Track) PlayURL() string {
 	if t.isSegment() {
 		return segmentURL(t.URL, t.Start, t.End)
 	}
+	if t.Source == "sub" {
+		return subsonicResolve(t.URL)
+	}
 	if t.URL != "" {
 		return t.URL
 	}

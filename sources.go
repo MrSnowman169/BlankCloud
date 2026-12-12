@@ -168,7 +168,7 @@ func oembedCover(t Track) string {
 
 // resolveStream asks yt-dlp for the direct audio stream URL (used to prefetch the next track).
 func resolveStream(t Track) (string, error) {
-	if isLocal(t) {
+	if isLocal(t) || t.Source == "sub" { // nothing for yt-dlp to resolve
 		return t.PlayURL(), nil
 	}
 	bin := findBin("yt-dlp", "")

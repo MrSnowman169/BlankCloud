@@ -60,6 +60,10 @@ func runSearch(cfg *Config, src, q string) tea.Msg {
 		ts, err = SearchSoundCloud(cfg, q, ask)
 	case "yt":
 		ts, err = SearchYouTube(cfg, q, ask)
+	case "loc":
+		ts, err = searchMusicLibrary(cfg, q, n)
+	case "sub":
+		ts, err = SearchSubsonic(q, n)
 	default: // ytm, with plain YouTube as a fallback
 		if name, phrase, ok := latestQuery(q); ok {
 			if msg, ok := searchLatest(name, phrase); ok {
