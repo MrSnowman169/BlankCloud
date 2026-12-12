@@ -1,6 +1,4 @@
-### What's new in v2.15-beta / Что нового / Що нового
-
-This is a **beta**, published as a pre-release: players on 2.14 do not update to it, and the one-line installers still install 2.14. To try it, download the file for your system below; `blankcloud --update` later moves you to the next stable release.
+### What's new in v2.15 / Что нового / Що нового
 
 - 💿 **CUE sheets**: an album image (FLAC, WAV, APE, TTA…) with its `.cue` plays track by track, Windows-1251 sheets included
 - 📂 **Your own music**: the new **LOC** search source looks through your music folder (`--music-dir PATH` to pick one)
@@ -12,6 +10,7 @@ This is a **beta**, published as a pre-release: players on 2.14 do not update to
 - 🐧 **32-bit Linux** build: `blankcloud-linux-386`
 - 🍏 **macOS**: a folder dragged into Terminal (`Korn/1994\ -\ Korn`) opens, and a path that does not exist now says "path not found" instead of searching the web
 - ❓ README answers: why another player, what outputs the sound, mpd and MPRIS
+- 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 
 ### Install / Встановлення / Установка
 

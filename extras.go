@@ -234,31 +234,37 @@ type relNote struct {
 
 // changelog: the last releases, the newest first. Only the first three are shown.
 var changelog = []relNote{
-	{ver: "2.15-beta", items: [3][]string{
+	{ver: "2.15", items: [3][]string{
 		{
+			"Стиль Static: двигается только визуализатор, без анимаций",
+			"Конструктор стиля: двигай и меняй размер колонок и обложки, всё видно сразу (Настройки → Стиль)",
 			"CUE-листы: образ альбома со своим .cue играет по трекам",
-			"Поиск LOC по твоей папке с музыкой и свой сервер Subsonic / Navidrome (blankcloud --subsonic)",
+			"Поиск LOC по твоей папке с музыкой (--music-dir)",
+			"Свой сервер Subsonic / Navidrome как источник SUB (blankcloud --subsonic)",
 			"Панель статуса и клавиш можно поставить наверх: --bar-top или Настройки → Стиль",
 			"Пять новых тёмных тем: midnight, forest, ember, abyss, void",
-			"Стиль Static без анимаций (кроме визуализатора) и конструктор стиля: Настройки → Стиль",
 			"macOS: папка, перетащенная в Терминал, открывается; на несуществующий путь плеер так и говорит",
 			"Сборка для 32-битного Linux",
 		},
 		{
+			"Стиль Static: рухається лише візуалізатор, без анімацій",
+			"Конструктор стилю: пересувай і змінюй розмір колонок та обкладинки, усе видно одразу (Налаштування → Стиль)",
 			"CUE-листи: образ альбому зі своїм .cue грає по треках",
-			"Пошук LOC по твоїй теці з музикою і свій сервер Subsonic / Navidrome (blankcloud --subsonic)",
+			"Пошук LOC по твоїй теці з музикою (--music-dir)",
+			"Свій сервер Subsonic / Navidrome як джерело SUB (blankcloud --subsonic)",
 			"Панель статусу і клавіш можна поставити нагору: --bar-top або Налаштування → Стиль",
 			"П'ять нових темних тем: midnight, forest, ember, abyss, void",
-			"Стиль Static без анімацій (крім візуалізатора) і конструктор стилю: Налаштування → Стиль",
 			"macOS: тека, перетягнута в Термінал, відкривається; на шлях, якого немає, плеєр так і каже",
 			"Збірка для 32-бітного Linux",
 		},
 		{
+			"The Static style: nothing moves but the visualizer",
+			"The style constructor: move and resize the columns and the cover, every change shows at once (Settings → Style)",
 			"CUE sheets: an album image with its .cue plays track by track",
-			"LOC search over your music folder, and your own Subsonic / Navidrome server (blankcloud --subsonic)",
+			"LOC search through your music folder (--music-dir)",
+			"Your own Subsonic / Navidrome server as the SUB source (blankcloud --subsonic)",
 			"The status and key bar can sit on top: --bar-top or Settings → Style",
 			"Five new dark themes: midnight, forest, ember, abyss, void",
-			"The Static style with no animations but the visualizer, and the style constructor: Settings → Style",
 			"macOS: a folder dragged into Terminal opens; a path that does not exist now says so",
 			"A build for 32-bit Linux",
 		},

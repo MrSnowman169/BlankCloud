@@ -16,7 +16,7 @@ Your music. Your terminal. Your performance.
 [English](README.md) · **Русский** · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%202.15%20beta-A6F0C8?style=for-the-badge" alt="🆕 Новое в 2.15 beta"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20%D0%9D%D0%BE%D0%B2%D0%BE%D0%B5%20%D0%B2%202.15-A6F0C8?style=for-the-badge" alt="🆕 Новое в 2.15"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20%D0%9E%D0%B1%D0%BB%D0%BE%D0%B6%D0%BA%D0%B0%20%E2%86%92%20%D1%80%D0%B8%D1%81%D1%83%D0%BD%D0%BE%D0%BA-8FD3FF?style=for-the-badge" alt="✨ Обложка → рисунок"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20%D0%9F%D0%BE%D0%B8%D1%81%D0%BA-C6B4FF?style=for-the-badge" alt="🔎 Поиск"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20%D0%90%D1%80%D1%82%D0%B8%D1%81%D1%82%D1%8B%20%D0%B8%20%D0%B0%D0%BB%D1%8C%D0%B1%D0%BE%D0%BC%D1%8B-FF8FB1?style=for-the-badge" alt="🎤 Артисты и альбомы"></a>
@@ -49,7 +49,7 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 Новое в v2.15-beta
+### 🆕 Новое в v2.15
 
 - 💿 **CUE-листы**: образ альбома (FLAC, WAV, APE, TTA…) со своим `.cue` играет по трекам.
 - 📂 **Поиск LOC** по твоей папке с музыкой и **Subsonic / Navidrome** как источник **SUB**. Подробнее в разделе [Своя музыка](#own-music).

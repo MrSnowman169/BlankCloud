@@ -17,7 +17,7 @@ Your music. Your terminal. Your performance.
 **English** · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 <p align="center">
-<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.15%20beta-A6F0C8?style=for-the-badge" alt="🆕 New in 2.15 beta"></a>
+<a href="#new"><img src="https://img.shields.io/badge/%F0%9F%86%95%20New%20in%202.15-A6F0C8?style=for-the-badge" alt="🆕 New in 2.15"></a>
 <a href="#cover-picture"><img src="https://img.shields.io/badge/%E2%9C%A8%20Cover%20%E2%86%92%20picture-8FD3FF?style=for-the-badge" alt="✨ Cover → picture"></a>
 <a href="#search"><img src="https://img.shields.io/badge/%F0%9F%94%8E%20Search-C6B4FF?style=for-the-badge" alt="🔎 Search"></a>
 <a href="#artist"><img src="https://img.shields.io/badge/%F0%9F%8E%A4%20Artists%20%26%20albums-FF8FB1?style=for-the-badge" alt="🎤 Artists & albums"></a>
@@ -50,7 +50,7 @@ Your music. Your terminal. Your performance.
 
 <a name="new"></a>
 
-### 🆕 New in v2.15-beta
+### 🆕 New in v2.15
 
 - 💿 **CUE sheets**: an album image (FLAC, WAV, APE, TTA…) with its `.cue` plays track by track.
 - 📂 **LOC search** through your music folder, and **Subsonic / Navidrome** as the **SUB** source. See [Your own music](#own-music).
