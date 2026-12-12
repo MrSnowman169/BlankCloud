@@ -11,18 +11,23 @@ import (
 )
 
 type Track struct {
-	Title    string `json:"t"`
-	Artist   string `json:"a,omitempty"`
-	Duration int    `json:"d,omitempty"` // seconds
-	URL      string `json:"u,omitempty"` // playable page url (youtube / soundcloud)
-	Query    string `json:"q,omitempty"` // fallback search query (spotify imports)
-	Cover    string `json:"c,omitempty"`
-	Source   string `json:"s,omitempty"`  // yt | sc | sp
-	SpID     string `json:"sp,omitempty"` // spotify track id whose album art is not fetched yet
-	Kind     string `json:"k,omitempty"`  // "" track · "artist" · "album" · "playlist" (rows that open a list) · "head" (section title)
-	AID      string `json:"ai,omitempty"` // YouTube Music artist id (UC…) → artist page without a search
-	Info     string `json:"-"`            // extra text of album / playlist rows: year, "EP · 2025"
+	Title    string  `json:"t"`
+	Artist   string  `json:"a,omitempty"`
+	Duration int     `json:"d,omitempty"` // seconds
+	URL      string  `json:"u,omitempty"` // playable page url (youtube / soundcloud)
+	Query    string  `json:"q,omitempty"` // fallback search query (spotify imports)
+	Cover    string  `json:"c,omitempty"`
+	Source   string  `json:"s,omitempty"`  // yt | sc | sp
+	SpID     string  `json:"sp,omitempty"` // spotify track id whose album art is not fetched yet
+	Kind     string  `json:"k,omitempty"`  // "" track · "artist" · "album" · "playlist" (rows that open a list) · "head" (section title)
+	AID      string  `json:"ai,omitempty"` // YouTube Music artist id (UC…) → artist page without a search
+	Info     string  `json:"-"`            // extra text of album / playlist rows: year, "EP · 2025"
+	Start    float64 `json:"st,omitempty"` // a track of a CUE sheet: where it starts in the album image, seconds
+	End      float64 `json:"en,omitempty"` // … and where it ends (0 = the end of the file)
 }
+
+// isSegment: a CUE track, a piece of a bigger file
+func (t Track) isSegment() bool { return t.Source == "local" && (t.Start > 0 || t.End > 0) }
 
 func (t Track) Display() string {
 	if t.Artist != "" {
@@ -33,6 +38,9 @@ func (t Track) Display() string {
 
 // PlayURL returns what mpv should open (mpv resolves it via yt-dlp).
 func (t Track) PlayURL() string {
+	if t.isSegment() {
+		return segmentURL(t.URL, t.Start, t.End)
+	}
 	if t.URL != "" {
 		return t.URL
 	}

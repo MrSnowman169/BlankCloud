@@ -578,7 +578,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		return m, cmd
 	case evMeta: // tags of a local file replace what its name said
-		if m.qIdx >= 0 && m.qIdx < len(m.queue) && isLocal(m.queue[m.qIdx]) && msg.Title != "" {
+		// a CUE track keeps the sheet's names: the image's tags name the whole album
+		if m.qIdx >= 0 && m.qIdx < len(m.queue) && isLocal(m.queue[m.qIdx]) && !m.queue[m.qIdx].isSegment() && msg.Title != "" {
 			t := &m.queue[m.qIdx]
 			old := trackKey(*t)
 			t.Title = sanitize(trunc(msg.Title, 300))
@@ -1008,7 +1009,13 @@ func (m *model) selTrack() *Track {
 	return &pl.Tracks[m.trCur]
 }
 
-func trackKey(t Track) string { return t.URL + "|" + t.Query + "|" + t.Title }
+func trackKey(t Track) string {
+	k := t.URL + "|" + t.Query + "|" + t.Title
+	if t.Start > 0 { // tracks of one CUE image share its file
+		k += "|" + strconv.FormatFloat(t.Start, 'f', 2, 64)
+	}
+	return k
+}
 
 func (m *model) addTo(p *Playlist, t Track) {
 	if t.Kind != "" {
