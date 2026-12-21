@@ -554,6 +554,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if wasEnd || len(m.queue)-m.qIdx-1 <= waveLowWater {
 			return m, tea.Batch(m.prefetchNext(), m.waveRefill())
 		}
+	case trackArtistMsg:
+		m.gotArtist(msg)
 	case openMsg:
 		defer debug.FreeOSMemory()
 		m.busy = ""

@@ -104,23 +104,71 @@ func (m *model) artistOfTrack() tea.Cmd {
 	return nil
 }
 
-// artistPage opens the page of a track's (first) artist
+// trackArtistMsg: the discography arrived (or not) for a page opened with the known tracks
+type trackArtistMsg struct {
+	preview, page *Playlist
+	err           error
+}
+
+// artistPage opens the page of a track's (first) artist. It opens at once with the
+// artist's tracks you already have (the track itself, the queue, your playlists), and the
+// discography takes their place when it has loaded; without the internet they stay.
+// (2.20, after the pristenskiiMichail fork)
 func (m *model) artistPage(t Track) tea.Cmd {
 	if t.Artist == "" && t.AID == "" {
 		m.setStatus("· " + T("noArtistSel"))
 		return nil
 	}
-	m.busy = Tf("opening", sanitize(mainArtist(t.Artist)))
+	name := sanitize(mainArtist(t.Artist))
+	if name == "" {
+		name = T("kindArtist")
+	}
+	preview := &Playlist{Name: name + " · " + T("kindArtist"), Kind: "artist", Info: Tf("opening", name)}
+	seen := make(map[string]bool)
+	want := normName(mainArtist(t.Artist))
+	add := func(track Track) {
+		if key := trackKey(track); track.Kind == "" && !seen[key] {
+			seen[key] = true
+			preview.Tracks = append(preview.Tracks, track)
+		}
+	}
+	add(t)
+	fromArtist := func(tracks []Track) {
+		for _, track := range tracks {
+			if (t.AID != "" && track.AID == t.AID) || (want != "" && normName(mainArtist(track.Artist)) == want) {
+				add(track)
+			}
+		}
+	}
+	fromArtist(m.queue)
+	for _, list := range m.lib.Playlists {
+		fromArtist(list.Tracks)
+	}
+	m.showList(preview)
 	return func() tea.Msg {
 		id, err := artistOf(t)
 		if err != nil {
-			return openMsg{err: err}
+			return trackArtistMsg{preview: preview, err: err}
 		}
 		p, err := fetchArtist(id)
 		if err != nil {
-			return openMsg{err: err}
+			return trackArtistMsg{preview: preview, err: err}
 		}
-		return openMsg{list: p.playlist()}
+		return trackArtistMsg{preview: preview, page: p.playlist()}
+	}
+}
+
+// gotArtist: the discography replaces the preview in place (also when it sits in the back stack)
+func (m *model) gotArtist(msg trackArtistMsg) {
+	msg.preview.Info = ""
+	if msg.err == nil && msg.page != nil {
+		*msg.preview = *msg.page
+	}
+	if m.curList() == msg.preview {
+		m.move(0)
+		if msg.err != nil {
+			m.setStatus(errMsg(msg.err.Error()))
+		}
 	}
 }
 

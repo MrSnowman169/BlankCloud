@@ -1,6 +1,10 @@
 package main
 
 import (
+	"io"
+	"net/http"
+	"regexp"
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -80,6 +84,49 @@ func TestNowPlayingNavigation(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+type artistFixtureHTTP struct{ offline bool }
+
+func (s artistFixtureHTTP) RoundTrip(req *http.Request) (*http.Response, error) {
+	code, response := 200, "{}"
+	if s.offline {
+		code = 503
+	} else if strings.HasSuffix(req.URL.Path, "/browse") {
+		response = `{"header":{"musicVisualHeaderRenderer":{"title":{"runs":[{"text":"Fixture Artist"}]}}},"sections":[{"musicCarouselShelfRenderer":{"header":{"musicCarouselShelfBasicHeaderRenderer":{"title":{"runs":[{"text":"Albums"}]}}},"contents":[{"musicTwoRowItemRenderer":{"title":{"runs":[{"text":"Fixture Album"}]},"navigationEndpoint":{"browseEndpoint":{"browseId":"MPRE_FIXTURE"}}}}]}}]}`
+	}
+	return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(response)), Header: make(http.Header)}, nil
+}
+
+// the artist page opens at once with the known tracks; the discography replaces them;
+// offline they stay (the fork's test)
+func TestArtistPagePreview(t *testing.T) {
+	previous := httpc
+	defer func() { httpc = previous }()
+	for _, style := range uiStyles {
+		t.Run(style.id, func(t *testing.T) {
+			httpc = &http.Client{Transport: artistFixtureHTTP{}}
+			m, _, _ := nowPlayingModel(t, style.id)
+			cmd := clickZone(t, m, "artist")
+			if cmd == nil || m.search == nil || m.search.Kind != "artist" || len(m.search.Tracks) != 2 || m.search.Info == "" {
+				t.Fatalf("the known tracks are not shown at once: %+v", m.search)
+			}
+			if plain := strings.ToLower(regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(m.View(), "")); !strings.Contains(plain, "other song") {
+				t.Log(plain)
+				t.Fatal("the preview is not drawn")
+			}
+			m.Update(cmd())
+			if m.search.Kind != "artist" || len(m.search.Tracks) < 2 || m.search.Tracks[len(m.search.Tracks)-1].Title != "Fixture Album" || m.search.Info != "" {
+				t.Fatalf("the discography did not replace the preview: %+v", m.search.Tracks)
+			}
+			m.key(keyFor("esc"))
+			httpc = &http.Client{Transport: artistFixtureHTTP{offline: true}}
+			m.Update(clickZone(t, m, "artist")())
+			if m.search == nil || len(m.search.Tracks) != 2 || m.search.Info != "" {
+				t.Fatal("offline, the known tracks are gone")
+			}
+		})
 	}
 }
 
