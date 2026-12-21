@@ -552,10 +552,19 @@ func (c *cyberCtx) strip(y int, logo bool) {
 	}
 	x = x0
 	last := off - 1
+	own := m.ownCount()
+	pinned := own < n && off == 0 && span(0, n-1) <= avail // the recommendations at the right end
 	for i := off; i < n; i++ {
 		w := width(i)
 		if x+w > x0+avail && i > off {
 			break
+		}
+		if pinned && i == own { // the gap up to them: a leader
+			rx := x0 + avail - span(own, n-1)
+			if rx-x > 2 {
+				c.leader(x+1, y, rx-x-2, c.deep)
+			}
+			x = rx
 		}
 		cnt := fmt.Sprint(len(ls[i].Tracks))
 		m.addZone(x, y, w, 1, "pl", i, "")
@@ -574,6 +583,8 @@ func (c *cyberCtx) strip(y int, logo bool) {
 			col := c.text
 			if m.isSearch(ls[i]) {
 				col = th.A
+			} else if m.isRec(ls[i]) {
+				col = th.B
 			}
 			xx := s.put(x+2, y, name(i), col, false)
 			s.put(xx+1, y, cnt, c.dim, false)

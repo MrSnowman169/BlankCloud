@@ -618,10 +618,17 @@ func (z *zenView) playlists(y int, under bool) {
 		}
 		return w
 	}
+	own := m.ownCount()
+	gap := func(i int) int { // before list i: the recommendations stand apart, after a dot
+		if i == own {
+			return sep + 4
+		}
+		return sep
+	}
 	fit := func(off int) (last, total int) {
 		last, total = off, width(off)
-		for i := off + 1; i < n && total+sep+width(i) <= maxW; i++ {
-			last, total = i, total+sep+width(i)
+		for i := off + 1; i < n && total+gap(i)+width(i) <= maxW; i++ {
+			last, total = i, total+gap(i)+width(i)
 		}
 		return
 	}
@@ -653,6 +660,10 @@ func (z *zenView) playlists(y int, under bool) {
 		m.addZone(max(0, x-4), y, 3, 1, "pl", off-1, "")
 	}
 	for i := off; i <= last; i++ {
+		if i == own && i > off {
+			z.put(x, y, zenInk(z.cFaint, "·"))
+			x += 4
+		}
 		s := name(i)
 		sw := runewidth.StringWidth(s)
 		m.addZone(max(0, x-1), y, min(z.W-max(0, x-1), width(i)+2), h, "pl", i, "")
@@ -673,6 +684,8 @@ func (z *zenView) playlists(y int, under bool) {
 				z.put(x, y, "\x1b[1;4;38;2;"+rgbNums(col)+"m"+s+"\x1b[0m")
 			}
 			z.put(x+sw+1, y, zenInk(z.cFaint, strconv.Itoa(len(ls[i].Tracks))))
+		case m.isRec(ls[i]):
+			z.put(x, y, zenInk(z.cSeal, s))
 		case focused:
 			z.put(x, y, zenInk(z.cSoft, s))
 		default:

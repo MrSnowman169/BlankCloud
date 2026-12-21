@@ -26,8 +26,8 @@ func (m *model) likePressed() bool {
 	dbl := now.Sub(lastLike) < dblWindow
 	lastLike = now
 	if dbl {
-		lastLike = time.Time{} // a third press starts over
-		if pl := m.curList(); m.isSearch(pl) {
+		lastLike = time.Time{}                                // a third press starts over
+		if pl := m.curList(); m.isSearch(pl) || m.isRec(pl) { // a recommendation list: a copy of it
 			m.saveList(pl)
 			return true
 		}

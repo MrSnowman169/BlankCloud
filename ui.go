@@ -129,7 +129,13 @@ type model struct {
 	busy              string
 	downloads         downloadQueue // downloads.go, download_queue.go
 	sendAfterDownload bool          // U was pressed while downloading: send once the queue is empty
-	help              bool
+
+	recs        recLists  // recommendations at the bottom of the playlist column (recs.go)
+	recsLoading bool      // a refresh is on the way
+	recsAt      time.Time // when the last one started
+	recsPlays   int       // tracks listened since
+	heard       bool      // the playing track already counts as listened
+	help        bool
 
 	settings bool // Z screen
 	setCur   int
@@ -184,11 +190,19 @@ func tick() tea.Cmd {
 
 func (m *model) Init() tea.Cmd { return tea.Batch(tick(), tea.SetWindowTitle(AppName)) }
 
+// lists: the playlist column — an opened list on top, your playlists, the
+// recommendations at the bottom (recs.go)
 func (m *model) lists() []*Playlist {
-	if m.search != nil {
-		return append([]*Playlist{m.search}, m.lib.Playlists...)
+	recs := m.recs.shown()
+	if m.search == nil && len(recs) == 0 {
+		return m.lib.Playlists
 	}
-	return m.lib.Playlists
+	out := make([]*Playlist, 0, len(m.lib.Playlists)+len(recs)+1)
+	if m.search != nil {
+		out = append(out, m.search)
+	}
+	out = append(out, m.lib.Playlists...)
+	return append(out, recs...)
 }
 
 func (m *model) curList() *Playlist {
@@ -253,7 +267,7 @@ func (m *model) start() tea.Cmd {
 	m.player.SetTitle(t.Display())
 	m.player.Load(u)
 	m.playing, m.paused, m.buffering, m.loading = true, false, true, true
-	m.pos, m.dur = 0, float64(t.Duration)
+	m.pos, m.dur, m.heard = 0, float64(t.Duration), false
 	m.chainWave()
 	return tea.Batch(m.loadCover(t), m.prefetchNext(), m.waveRefill())
 }
@@ -437,7 +451,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.adaptTick(now)
 		m.eqTick(now)
-		return m, tea.Batch(tick(), m.maybeMore(), m.listArtCmd(), m.lyricsCmd(), m.animTick())
+		var recs tea.Cmd
+		if m.recsAt.IsZero() && m.cfg.RecsOn() { // at start, and when turned back on
+			recs = m.refreshRecs()
+		}
+		return m, tea.Batch(tick(), m.maybeMore(), m.listArtCmd(), m.lyricsCmd(), m.animTick(), recs)
 	case evLevel:
 		m.onLevel(msg)
 	case evMedia:
@@ -482,6 +500,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if v, ok := msg.Data.(float64); ok {
 				m.pos = v
 				m.buffering = false
+				if !m.heard && m.qIdx < len(m.queue) && (v >= recMinPlay || (m.dur > 0 && v >= m.dur-1)) {
+					m.heard = true // listened: for the recommendations
+					return m, m.listened(m.queue[m.qIdx])
+				}
 			}
 		case "duration":
 			if v, ok := msg.Data.(float64); ok && v > 0 {
@@ -517,7 +539,12 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				break // old track ending after we already switched
 			}
 			m.waveFinished(m.queue[m.qIdx])
-			return m, m.next(true)
+			var heard tea.Cmd
+			if !m.heard { // a short track played to its end
+				m.heard = true
+				heard = m.listened(m.queue[m.qIdx])
+			}
+			return m, tea.Batch(heard, m.next(true))
 		case "error":
 			if m.usedPrefetch && m.playing { // pre-resolved link expired → resolve again
 				t := m.queue[m.qIdx]
@@ -558,6 +585,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case trackArtistMsg:
 		m.gotArtist(msg)
+	case recsMsg:
+		m.gotRecs(msg)
 	case openMsg:
 		defer debug.FreeOSMemory()
 		m.busy = ""
@@ -639,7 +668,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.lib.Playlists = append(m.lib.Playlists, msg.p)
 		m.lib.Save()
-		m.plCur = len(m.lists()) - 1
+		m.plCur = m.ownCount() - 1 // the new playlist (the recommendations stay below)
 		m.trCur, m.trOff = 0, 0
 		m.setStatus(okMsg(Tf("imported", msg.p.Name, len(msg.p.Tracks))))
 	case tea.MouseMsg:
@@ -1161,6 +1190,10 @@ func (m *model) askDelete() {
 	if pl == nil || m.isSearch(pl) {
 		return
 	}
+	if m.isRec(pl) {
+		m.setStatus("· " + T("rec.readOnly"))
+		return
+	}
 	if m.focus == 1 {
 		if m.trCur >= len(pl.Tracks) {
 			return
@@ -1327,7 +1360,7 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case inNewPl:
 			m.lib.Playlists = append(m.lib.Playlists, &Playlist{Name: q})
 			m.lib.Save()
-			m.plCur, m.focus = len(m.lists())-1, 0
+			m.plCur, m.focus = m.ownCount()-1, 0
 			m.setStatus(okMsg(Tf("created", q)))
 		case inRename:
 			m.finishRename(q)
@@ -1675,13 +1708,18 @@ func (m *model) viewPlaylists(bx, w, h int) string {
 // whose first cell is at screen (x, y). Scrolls by itself, registers the click zones.
 func (m *model) panelPlaylists(x, y, iw, rows int) []string {
 	ls := m.lists()
-	m.plOff = scroll(m.plCur, m.plOff, rows)
 	var lines []string
-	for i := m.plOff; i < len(ls) && len(lines) < rows; i++ {
+	for _, i := range m.plLayout(rows) {
+		if i < 0 { // between your playlists and the recommendations
+			lines = append(lines, "")
+			continue
+		}
 		p := ls[i]
 		icon := G.Arrow + " "
 		if m.isSearch(p) {
 			icon = G.Search + " "
+		} else if m.isRec(p) {
+			icon = ""
 		}
 		cnt := strconv.Itoa(len(p.Tracks))
 		txt := pad(icon+trunc(p.Name, iw-len(cnt)-4), iw-len(cnt)-1) + cnt + " "
@@ -1695,6 +1733,8 @@ func (m *model) panelPlaylists(x, y, iw, rows int) []string {
 			lines = append(lines, stSelDim.Render(txt))
 		case m.isSearch(p):
 			lines = append(lines, stA.Render(txt))
+		case m.isRec(p):
+			lines = append(lines, stB.Render(txt))
 		default:
 			lines = append(lines, stText.Render(txt))
 		}

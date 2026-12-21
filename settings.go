@@ -3,6 +3,7 @@ package main
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -25,7 +26,7 @@ func (m *model) setRows() []setRow {
 	} else {
 		r = append(r, setRow{"color", "accent"})
 	}
-	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""}, setRow{"musicDir", ""},
+	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""}, setRow{"recs", ""}, setRow{"musicDir", ""},
 		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""}, setRow{"lowperf", ""})
 	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"norm", ""}, setRow{"mpd", ""}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
 	for i := range eqFreqs {
@@ -137,6 +138,14 @@ func (m *model) setChange(d int) {
 	case "junk":
 		m.cfg.ShowJunk = !m.cfg.ShowJunk
 		m.saveCfg()
+	case "recs":
+		m.cfg.NoRecs = !m.cfg.NoRecs
+		m.saveCfg()
+		if m.cfg.NoRecs {
+			m.recsOff()
+		} else {
+			m.recsAt = time.Time{} // the next tick refreshes them
+		}
 	case "eq":
 		m.cfg.EQMode, m.cfg.EQClassic = stepEQMode(eqMode(m.cfg), d), false
 		m.saveCfg()
@@ -215,7 +224,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar", "norm", "mpd":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "recs", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar", "norm", "mpd":
 		m.setChange(1)
 	case "layout":
 		m.openLayoutEditor()
@@ -429,6 +438,12 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.off")
 			}
 			label, value = T("s.junk"), "‹ "+v+" ›"
+		case "recs":
+			v := T("s.on")
+			if m.cfg.NoRecs {
+				v = T("s.off")
+			}
+			label, value = T("s.recs"), "‹ "+v+" ›"
 		case "eq":
 			label, value = T("s.eq"), "‹ "+T("s.eq."+eqMode(m.cfg))+" ›"
 		case "limit":

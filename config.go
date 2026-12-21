@@ -30,6 +30,7 @@ type Config struct {
 	Keys               map[string]string `json:"keys,omitempty"`               // action → key, only the changed ones
 	SpinSpeed          float64           `json:"spin_speed,omitempty"`         // cover rotation ×0.1 … ×10 (0 = ×1)
 	ShowJunk           bool              `json:"show_junk,omitempty"`          // keep previews / karaoke / duplicates in search
+	NoRecs             bool              `json:"no_recs,omitempty"`            // no recommendations (recs.go) and no listening history
 	SearchSrc          string            `json:"search_source,omitempty"`      // ytm | yt | sc | sp
 	Repeat             int               `json:"repeat,omitempty"`             // 0 off · 1 all · 2 one · 3 then similar tracks (wave)
 	SearchLimit        int               `json:"search_limit,omitempty"`       // tracks per search: 10 / 20 / 30 / 40, -1 = all (0 = 30)
@@ -92,6 +93,9 @@ func loadConfig() *Config {
 	}
 	return c
 }
+
+// RecsOn: the recommendations are on (the default)
+func (c *Config) RecsOn() bool { return c != nil && !c.NoRecs }
 
 func (c *Config) Save() error {
 	b, _ := json.MarshalIndent(c, "", "  ")
