@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -210,20 +211,75 @@ func linkID(cfg *Config) string {
 	return t[len(t)-8:]
 }
 
+// linkIface: what linkAddrs needs of a network interface
+type linkIface struct {
+	name  string
+	flags net.Flags
+	ips   []net.IP
+}
+
 func linkAddrs() []string {
-	var out []string
+	var all []linkIface
 	ifs, _ := net.Interfaces()
 	for _, i := range ifs {
-		if i.Flags&net.FlagUp == 0 || i.Flags&net.FlagLoopback != 0 {
-			continue
-		}
+		li := linkIface{name: i.Name, flags: i.Flags}
 		as, _ := i.Addrs()
 		for _, a := range as {
 			if n, ok := a.(*net.IPNet); ok {
-				if ip := n.IP.To4(); ip != nil && !ip.IsLinkLocalUnicast() {
-					out = append(out, ip.String())
-				}
+				li.ips = append(li.ips, n.IP)
 			}
+		}
+		all = append(all, li)
+	}
+	return rankLinkAddrs(all)
+}
+
+// linkVirtual: interfaces a phone on the Wi-Fi cannot reach the PC through
+var linkVirtual = []string{"hamachi", "radmin", "vethernet", "virtualbox", "vmware", "docker", "wsl", "hyper-v", "tailscale", "zerotier", "wireguard", "openvpn", "tap-", "tun", "vpn"}
+
+// rankLinkAddrs puts the address of the real home network first (the QR code holds only two):
+// VPNs, Hamachi / Radmin, Docker, VirtualBox / VMware, WSL and point-to-point links go
+// last, private addresses before public ones; link-local and loopback are left out.
+// (2.20, after the pristenskiiMichail fork)
+func rankLinkAddrs(ifs []linkIface) []string {
+	type candidate struct {
+		ip   string
+		rank int
+	}
+	var candidates []candidate
+	for _, i := range ifs {
+		if i.flags&net.FlagUp == 0 || i.flags&net.FlagLoopback != 0 {
+			continue
+		}
+		name, rank := strings.ToLower(i.name), 0
+		for _, v := range linkVirtual {
+			if strings.Contains(name, v) {
+				rank = 2
+				break
+			}
+		}
+		if i.flags&net.FlagPointToPoint != 0 {
+			rank = 2
+		}
+		for _, raw := range i.ips {
+			ip := raw.To4()
+			if ip == nil || !ip.IsGlobalUnicast() {
+				continue
+			}
+			r := rank
+			if !ip.IsPrivate() {
+				r++
+			}
+			candidates = append(candidates, candidate{ip.String(), r})
+		}
+	}
+	sort.SliceStable(candidates, func(a, b int) bool { return candidates[a].rank < candidates[b].rank })
+	var out []string
+	seen := make(map[string]bool)
+	for _, c := range candidates {
+		if !seen[c.ip] {
+			seen[c.ip] = true
+			out = append(out, c.ip)
 		}
 	}
 	return out
@@ -237,8 +293,8 @@ func linkHost() string {
 	return h
 }
 
-// linkURL is what the QR code holds: "BC:<port>:<secret>:<ip>[,<ip>]". Only digits,
-// capitals and ". , :" — the QR "alphanumeric" mode — so the code stays small
+// linkURL is what the QR code holds: "BC:<port>:<secret>:<ip>[/<ip>]". Only digits,
+// capitals and ". / :" — the QR "alphanumeric" mode — so the code stays small
 // enough for an 80×24 terminal.
 func linkURL(cfg *Config) string {
 	link.mu.Lock()
@@ -329,7 +385,7 @@ func linkPair(w http.ResponseWriter, r *http.Request) {
 		m.cfg.LinkPhone, m.cfg.LinkPhoneName = req.ID, sanitize(trunc(req.Name, 40))
 		m.cfg.Save()
 		if m.linkScreen {
-			m.linkScreen = false
+			m.closeLink()
 			m.setStatus(okMsg(Tf("link.paired", m.cfg.LinkPhoneName)))
 		}
 		out = map[string]any{
