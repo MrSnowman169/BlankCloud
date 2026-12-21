@@ -26,6 +26,8 @@ func init() {
 		"dl.noSegment":    {"трек из CUE-образа не скачать отдельно", "трек із CUE-образу не завантажити окремо", "a track of a CUE image cannot be downloaded on its own"},
 		"dl.badFormat":    {"этот формат аудио не скачивается", "цей формат аудіо не завантажується", "this audio format cannot be downloaded"},
 		"dl.badURL":       {"этот адрес не скачивается", "ця адреса не завантажується", "this address cannot be downloaded"},
+		"dl.open":         {"Мои загрузки", "Мої завантаження", "My downloads"},
+		"dl.empty":        {"Сначала скачай треки на ПК", "Спочатку завантаж треки на ПК", "Download tracks on the PC first"},
 		"dl.noFile":       {"yt-dlp не отдал аудиофайл", "yt-dlp не віддав аудіофайл", "yt-dlp produced no audio file"},
 	} {
 		tr[k] = v

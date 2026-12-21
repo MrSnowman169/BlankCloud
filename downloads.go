@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -300,6 +301,57 @@ func (m *model) downloadSelection(whole bool) tea.Cmd {
 	}
 	m.setStatus(errMsg(T("dl.select")))
 	return nil
+}
+
+// savedPlaybackPath: the downloaded file of a track, "" when it is not downloaded (or
+// is a file of this computer anyway). Any playlist's copy of the track finds it.
+func savedPlaybackPath(track Track) string {
+	if isLocal(track) || track.Kind != "" {
+		return ""
+	}
+	downloadsMu.Lock()
+	catalog, err := readDownloads()
+	downloadsMu.Unlock()
+	if err == nil {
+		if item := catalog.Tracks[downloadKey(track)]; item.exists() {
+			return item.path()
+		}
+	}
+	return ""
+}
+
+// showDownloads: "My downloads" — every saved file as a list that plays from disk
+func (m *model) showDownloads() {
+	downloadsMu.Lock()
+	catalog, err := readDownloads()
+	downloadsMu.Unlock()
+	if err != nil {
+		m.setStatus(errMsg(err.Error()))
+		return
+	}
+	list := &Playlist{Name: T("dl.open")}
+	seen := make(map[string]bool)
+	for _, item := range catalog.Tracks {
+		if seen[item.ID] || !item.exists() {
+			continue
+		}
+		seen[item.ID] = true
+		track := item.Track
+		track.URL, track.Source = item.path(), "local"
+		list.Tracks = append(list.Tracks, track)
+	}
+	if len(list.Tracks) == 0 {
+		m.setStatus(errMsg(T("dl.empty")))
+		return
+	}
+	sort.Slice(list.Tracks, func(i, j int) bool {
+		a, b := list.Tracks[i], list.Tracks[j]
+		if a.Display() == b.Display() {
+			return a.URL < b.URL
+		}
+		return a.Display() < b.Display()
+	})
+	m.showList(list)
 }
 
 // openDownloads opens the Downloads folder in the file manager

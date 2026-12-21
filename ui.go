@@ -239,10 +239,13 @@ func (m *model) start() tea.Cmd {
 		return nil
 	}
 	t := m.queue[m.qIdx]
-	u := t.PlayURL()
 	m.usedPrefetch = false
-	if r, ok := m.resolved[trackKey(t)]; ok && time.Since(r.at) < 2*time.Hour {
-		u, m.usedPrefetch = r.url, true
+	u := savedPlaybackPath(t) // downloaded: the file, with or without the internet
+	if u == "" {
+		u = t.PlayURL()
+		if r, ok := m.resolved[trackKey(t)]; ok && time.Since(r.at) < 2*time.Hour {
+			u, m.usedPrefetch = r.url, true
+		}
 	}
 	m.player.SetTitle(t.Display())
 	m.player.Load(u)
@@ -272,6 +275,9 @@ func (m *model) prefetchNext() tea.Cmd {
 		m.nextIdx = 0
 	}
 	t := m.queue[m.nextIdx]
+	if savedPlaybackPath(t) != "" { // it plays from its file: nothing to look up
+		return nil
+	}
 	key := trackKey(t)
 	if r, ok := m.resolved[key]; ok && time.Since(r.at) < 2*time.Hour {
 		return nil
@@ -1208,6 +1214,8 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, m.downloadSelection(true)
 		case "3":
 			return m, openDownloads()
+		case "4":
+			m.showDownloads()
 		case "5":
 			m.openDownloadQueue()
 		}
@@ -1818,6 +1826,8 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 		chip("2 "+T("dl.playlist"), "2", false)
 		b.add(" ")
 		chip("3 "+T("dl.folder"), "3", false)
+		b.add(" ")
+		chip("4 "+T("dl.open"), "4", false)
 		b.add(" ")
 		chip("5 "+T("dl.queueButton"), "5", false)
 	case inConfirm:
