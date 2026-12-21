@@ -120,6 +120,8 @@ type model struct {
 	input    inputKind
 	buf      string
 	pickCur  int
+	pickMove bool       // the picker moves the track instead of adding a copy
+	drag     *dragState // a track is being dragged with the mouse (playlistedit.go)
 	confirm  func()
 	status   string
 	statusAt time.Time
@@ -690,7 +692,15 @@ func (m *model) areaAt(x, y int) string {
 }
 
 func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
-	if e.Action != tea.MouseActionPress || m.anim != nil {
+	if e.Action != tea.MouseActionPress { // moving with the button down / letting it go: dragging a track
+		if m.drag != nil && m.anim == nil {
+			e.Y = m.layoutRow(e.Y)
+			return m.dragMouse(e)
+		}
+		return m, nil
+	}
+	m.drag = nil
+	if m.anim != nil {
 		return m, nil
 	}
 	e.Y = m.layoutRow(e.Y)
@@ -738,6 +748,14 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 			m.move(d * 3)
 		}
 		return m, nil
+	case tea.MouseButtonMiddle: // middle click on a track of your playlist: delete it (asks first)
+		if z, ok := m.hit(e.X, e.Y); ok && z.id == "tr" && m.input == inNone {
+			if pl := m.curList(); pl != nil && z.v < len(pl.Tracks) && pl.Tracks[z.v].Kind == "" && m.ownIndex(pl) >= 0 {
+				m.focus, m.trCur = 1, z.v
+				m.askDelete()
+			}
+		}
+		return m, nil
 	case tea.MouseButtonLeft, tea.MouseButtonRight:
 	default:
 		return m, nil
@@ -778,15 +796,16 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.focus, m.trCur = 1, z.v
 		switch {
 		case right:
-			m.input, m.pickCur = inAddTo, 0
+			m.openPicker()
 		case dbl:
 			return m, m.playFrom(m.curList(), z.v)
+		default: // the button may stay down: dragging the track (playlistedit.go)
+			m.startDrag(z.v)
 		}
 	case "pick":
-		if t := m.selTrack(); t != nil {
-			m.addTo(m.lib.Playlists[z.v], *t)
-		}
-		m.input = inNone
+		m.pickChosen(z.v)
+	case "pickAct":
+		m.pickDo(z.act)
 	case "seek":
 		if m.player != nil && m.dur > 0 {
 			frac := float64(e.X-z.x0) / float64(max(1, z.x1-z.x0-1))
@@ -1009,7 +1028,7 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 		m.setStatus(okMsg(T("langSet")))
 	case "add":
 		if m.selTrack() != nil {
-			m.input, m.pickCur = inAddTo, 0
+			m.openPicker()
 		}
 	case "delete":
 		m.askDelete()
@@ -1143,12 +1162,17 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		case "down", "j":
 			m.pickCur = min(len(m.lib.Playlists)-1, m.pickCur+1)
 		case "enter":
-			if t := m.selTrack(); t != nil {
-				m.addTo(m.lib.Playlists[m.pickCur], *t)
-			}
-			m.input = inNone
+			m.pickChosen(m.pickCur)
 		case "esc", "q":
 			m.input = inNone
+		default:
+			// the picker's buttons by key: m — move instead of copy, d / Del — delete
+			for _, a := range m.pickActs() {
+				if map[string]string{"m": "move", "ь": "move", "d": "del", "в": "del", "delete": "del"}[s] == a.id {
+					m.pickDo(a.id)
+					break
+				}
+			}
 		}
 		return m, nil
 	}
@@ -1559,6 +1583,8 @@ func (m *model) panelPlaylists(x, y, iw, rows int) []string {
 		txt := pad(icon+trunc(p.Name, iw-len(cnt)-4), iw-len(cnt)-1) + cnt + " "
 		m.addZone(x, y+len(lines), iw, 1, "pl", i, "")
 		switch {
+		case m.drag != nil && m.drag.over == i: // a dragged track would land here
+			lines = append(lines, stKey.Render(txt))
 		case i == m.plCur && m.focus == 0:
 			lines = append(lines, stSel.Render(txt))
 		case i == m.plCur:
@@ -1591,7 +1617,11 @@ func (m *model) panelTracks(x, y, iw, ph int) (title string, lines []string) {
 	h := ph + 2
 	pl := m.curList()
 	if m.input == inAddTo {
-		lines := []string{stDim.Render(T("addToHint")), ""}
+		lines := []string{stDim.Render(T("addToHint"))}
+		if acts := m.pickActLine(x+1, y+1); acts != "" { // delete / move instead of copy
+			lines = append(lines, " "+acts)
+		}
+		lines = append(lines, "")
 		for i, p := range m.lib.Playlists {
 			t := pad(" "+G.Arrow+" "+trunc(p.Name, iw-4), iw)
 			m.addZone(x, y+len(lines), iw, 1, "pick", i, "")
@@ -1749,7 +1779,7 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 
 func (m *model) helpLines(w int) []string {
 	out := []string{""}
-	for i, l := range []string{T("h.mouse1"), T("h.mouse2"), T("h.mouse3"), T("h.mouse4"), T("h.mouse5"), T("h.mouse6")} {
+	for i, l := range []string{T("h.mouse1"), T("h.mouse2"), T("h.mouse3"), T("h.mouse4"), T("h.mouse5"), T("h.mouse6"), T("h.mouse7")} {
 		head := ""
 		if i == 0 {
 			head = T("h.mouse")

@@ -16,5 +16,15 @@ var trPlaylists = map[string][3]string{
 	"fRename":         {"ПЕРЕИМЕНОВАТЬ", "ПЕРЕЙМЕНУВАТИ", "RENAME"},
 	"fRenameHint":     {"   Enter — сохранить · Esc — отмена", "   Enter — зберегти · Esc — скасувати", "   Enter saves · Esc cancels"},
 	"h.mouse6":        {"2× ПКМ по своему плейлисту — переименовать", "2× ПКМ по своєму плейлисту — перейменувати", "2× right click your playlist — rename"},
-	"h.saveList":      {"дважды на открытом альбоме / плейлисте — сохранить себе", "двічі на відкритому альбомі / плейлисті — зберегти собі", "twice on an opened album / playlist — save it to yours"},
+	// editing with the mouse (2.20)
+	"h.mouse7":   {"тащи трек — порядок, на плейлист — перенести · СКМ — удалить", "тягни трек — порядок, на плейлист — перенести · СКМ — видалити", "drag a track — reorder, onto a playlist — move · middle click — delete"},
+	"dragOrder":  {"двигаю «%s» · отпусти, чтобы оставить здесь", "пересуваю «%s» · відпусти, щоб лишити тут", "moving “%s” · let go to leave it here"},
+	"dragMoveTo": {"отпусти — перенести в «%s»", "відпусти — перенести до «%s»", "let go to move it to “%s”"},
+	"dragAddTo":  {"отпусти — добавить в «%s»", "відпусти — додати до «%s»", "let go to add it to “%s”"},
+	"dragSaved":  {"новый порядок сохранён", "новий порядок збережено", "new order saved"},
+	"movedTo":    {"«%s» перенесён в «%s»", "«%s» перенесено до «%s»", "“%s” moved to “%s”"},
+	"pickCopy":   {"копировать", "копіювати", "copy"},
+	"pickMove":   {"перенести", "перенести", "move"},
+	"pickDel":    {"удалить отсюда", "видалити звідси", "delete from here"},
+	"h.saveList": {"дважды на открытом альбоме / плейлисте — сохранить себе", "двічі на відкритому альбомі / плейлисті — зберегти собі", "twice on an opened album / playlist — save it to yours"},
 }

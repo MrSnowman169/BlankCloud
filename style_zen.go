@@ -763,11 +763,31 @@ func (z *zenView) tracks(x, y, w, rows, gap, noteY int) {
 	if m.input == inAddTo {
 		hint := trunc(strings.TrimSpace(T("addToHint")), w)
 		z.put(x+max(0, (w-runewidth.StringWidth(hint))/2), y, zenInk(z.cDim, hint))
+		top := 2
+		if acts := m.pickActs(); len(acts) > 0 { // delete / move instead of copy: plain words
+			const sep = 4
+			total := -sep
+			for _, a := range acts {
+				total += runewidth.StringWidth(a.label) + sep
+			}
+			ax := x + max(0, (w-total)/2)
+			for _, a := range acts {
+				aw := runewidth.StringWidth(a.label)
+				if a.on {
+					z.put(ax, y+1, "\x1b[1;4;38;2;"+rgbNums(z.cHi)+"m"+a.label+"\x1b[0m")
+				} else {
+					z.put(ax, y+1, zenInk(z.cSoft, a.label))
+				}
+				m.addZone(ax-1, y+1, aw+2, 1, "pickAct", 0, a.id)
+				ax += aw + sep
+			}
+			top = 3
+		}
 		n := len(m.lib.Playlists)
-		vis := max(1, rows-2)
+		vis := max(1, rows-top)
 		off := max(0, min(n-vis, m.pickCur-vis/2))
 		for i := off; i < n && i-off < vis; i++ {
-			ry := y + 2 + i - off
+			ry := y + top + i - off
 			name := trunc(m.lib.Playlists[i].Name, w-4)
 			m.addZone(x, ry, w, 1, "pick", i, "")
 			if i == m.pickCur {

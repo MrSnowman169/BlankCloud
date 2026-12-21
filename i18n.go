@@ -49,7 +49,7 @@ var tr = map[string][3]string{
 	"tooSmall":     {" :: окно слишком маленькое (нужно ≥ 60×16)", " :: вікно замале (потрібно ≥ 60×16)", " :: window too small (need ≥ 60×16)"},
 	"silence":      {"— тишина —", "— тиша —", "— silence —"},
 	"hintSearch":   {"нажми / или кнопку SEARCH внизу", "натисни / або кнопку SEARCH внизу", "press / or the SEARCH button below"},
-	"addToHint":    {" добавить в плейлист: клик / ↑↓ Enter · Esc", " додати до плейлиста: клік / ↑↓ Enter · Esc", " add to playlist: click / ↑↓ Enter · Esc"},
+	"addToHint":    {" в плейлист: клик / ↑↓ Enter · m — перенести вместо копии · d — удалить · Esc", " до плейлиста: клік / ↑↓ Enter · m — перенести замість копії · d — видалити · Esc", " to a playlist: click / ↑↓ Enter · m moves instead of copying · d deletes · Esc"},
 	"empty1":       {"  пусто.", "  порожньо.", "  empty."},
 	"empty2":       {"  / — поиск,  a / ПКМ — добавить трек сюда,", "  / — пошук,  a / ПКМ — додати трек сюди,", "  / — search,  a / right click — add a track here,"},
 	"empty3":       {"  i — импорт плейлиста или канала по ссылке", "  i — імпорт плейлиста або каналу за посиланням", "  i — import a playlist or channel by link"},
