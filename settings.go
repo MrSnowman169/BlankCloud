@@ -450,9 +450,6 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 			if barTop {
 				v = T("s.barTop")
 			}
-			if curStyle(m.cfg).id == "zen" { // Zen keeps its own place for the line
-				v += " (Zen —)"
-			}
 			label, value = T("s.bar"), "‹ "+v+" ›"
 		case "lowperf":
 			v := T("s.animOff")

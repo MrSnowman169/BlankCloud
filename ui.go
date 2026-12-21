@@ -1261,9 +1261,10 @@ func (m *model) View() string {
 		}
 	}
 	// --bar-top: the two bottom rows (the status / prompt line and the key hints) go to the
-	// top. Every style but Zen keeps them at the very bottom, so the screen is turned as a
-	// whole and the click zones stay where they were drawn (mouse() turns the pointer back).
-	m.barRot = barTop && st.id != "zen" && len(lines) == m.h && m.h > 2
+	// top. Every style (Zen too: its quiet status line and hints are its last two rows on
+	// every page) keeps them at the very bottom, so the screen is turned as a whole and the
+	// click zones stay where they were drawn (mouse() turns the pointer back).
+	m.barRot = barTop && len(lines) == m.h && m.h > 2
 	if m.barRot {
 		lines = append(lines[m.h-2:], lines[:m.h-2]...)
 	}
