@@ -915,6 +915,11 @@ func (z *zenView) status(y int, idle string) {
 		return
 	}
 	switch {
+	case m.downloads.working(): // the downloads; a click opens the queue
+		s := trunc(m.downloads.summary(z.W-4), z.W-4)
+		x := (z.W - runewidth.StringWidth(s)) / 2
+		z.put(x, y, zenInk(z.cText, s))
+		m.addZone(x, y, runewidth.StringWidth(s), 1, "downloadQueue", 0, "")
 	case m.busy != "":
 		k := 0.75
 		if !lowPerfOn {
@@ -1024,7 +1029,7 @@ func (z *zenView) queueNote() string {
 // what does not fit is left out, the least needed first
 func (z *zenView) hints(y int) {
 	m := z.m
-	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"import", "import"}, {"newPl", "new"},
+	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"import", "import"}, {"newPl", "new"},
 		{"like", "♥"}, {"add", "add"}, {"theme", "theme"}, {"settings", "settings"}, {"help", "help"}, {"quit", "quit"}}
 	width := func(sep int) int {
 		n := -sep

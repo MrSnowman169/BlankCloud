@@ -1321,7 +1321,7 @@ func retroFooter(m *model, cv *retroCanvas, p *retroPal) {
 	W, H := cv.w, cv.h
 	l1, l2 := m.footerLines(0, H-2, H-1, W)
 	cv.clear(0, H-2, W, 2)
-	if m.input == inNone && m.busy == "" && !(m.status != "" && time.Since(m.statusAt) < 6*time.Second) {
+	if m.input == inNone && m.busy == "" && !m.downloads.working() && !(m.status != "" && time.Since(m.statusAt) < 6*time.Second) {
 		x := cv.text(1, H-2, "A:\\TAPE>", p.dim, false)
 		if lowPerfOn || time.Now().UnixMilli()/500%2 == 0 { // the blinking block cursor
 			cv.text(x, H-2, "█", th.B, false)

@@ -15,7 +15,7 @@ func TestShufflePlaylistAsksAndSaves(t *testing.T) {
 		liked.Tracks = append(liked.Tracks, Track{Title: "T" + strings.Repeat("x", i)})
 	}
 	before := titles(liked)
-	m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("m")})
+	m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("M")}) // Shift+M (M alone opens the download menu)
 	if m.input != inConfirm || !strings.Contains(m.buf, "Liked") {
 		t.Fatalf("no question: input %d %q", m.input, m.buf)
 	}
@@ -23,7 +23,7 @@ func TestShufflePlaylistAsksAndSaves(t *testing.T) {
 	if titles(liked) != before {
 		t.Fatal("shuffled without a yes")
 	}
-	m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("ь")}) // the same key on the Cyrillic layout
+	m.key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("Ь")}) // the same key on the Cyrillic layout
 	m.keyInput(tea.KeyMsg{Type: tea.KeyEnter})
 	after := titles(liked)
 	if after == before {

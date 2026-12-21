@@ -10,10 +10,11 @@ type action struct{ id, def string }
 
 var actions = []action{
 	{"play", " "}, {"next", "n"}, {"prev", "p"}, {"seekFwd", "right"}, {"seekBack", "left"},
-	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"shufflePl", "m"}, {"repeat", "r"},
+	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"shufflePl", "M"}, {"repeat", "r"},
 	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "f"}, {"add", "a"},
 	{"delete", "d"}, {"artist", "e"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
 	{"karaoke", "`"}, {"phone", "h"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},
+	{"download", "m"}, {"downloadTrack", "S"}, // the download menu · the selected track at once (Shift+S)
 }
 
 // extra keys that work as long as the user didn't bind them to something else
@@ -39,6 +40,20 @@ func loadKeys(custom map[string]string) {
 			bindings[a.id] = k
 		}
 	}
+	// A key you gave to one action wins over the default of another: a new release that
+	// brings a default you already use elsewhere leaves that action without a key
+	// (bind it in Settings → Keys) instead of taking yours.
+	for _, a := range actions {
+		if custom[a.id] != "" {
+			continue
+		}
+		for _, b := range actions {
+			if b.id != a.id && custom[b.id] != "" && bindings[b.id] == bindings[a.id] {
+				bindings[a.id] = ""
+				break
+			}
+		}
+	}
 	rebuildKeymap()
 }
 
@@ -48,7 +63,9 @@ func rebuildKeymap() {
 		keymap[a] = k
 	}
 	for _, a := range actions {
-		keymap[bindings[a.id]] = a.id
+		if k := bindings[a.id]; k != "" {
+			keymap[k] = a.id
+		}
 	}
 }
 
@@ -107,7 +124,12 @@ func normKey(s string) string {
 
 // keyLabel shows a key the way people read it
 func keyLabel(k string) string {
+	if len(k) == 1 && k[0] >= 'A' && k[0] <= 'Z' { // a capital is the letter with Shift
+		return "Shift+" + k
+	}
 	switch k {
+	case "":
+		return "—"
 	case " ":
 		return "Space"
 	case "right":

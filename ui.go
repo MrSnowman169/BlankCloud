@@ -66,7 +66,8 @@ const (
 	inNewPl
 	inConfirm
 	inAddTo
-	inRename // renaming one of your playlists (double right click)
+	inRename   // renaming one of your playlists (double right click)
+	inDownload // the download menu (M): 1 track · 2 playlist · 3 folder · …
 )
 
 type model struct {
@@ -117,16 +118,17 @@ type model struct {
 	eq       [eqBars]float64
 	bt       beatState
 
-	input    inputKind
-	buf      string
-	pickCur  int
-	pickMove bool       // the picker moves the track instead of adding a copy
-	drag     *dragState // a track is being dragged with the mouse (playlistedit.go)
-	confirm  func()
-	status   string
-	statusAt time.Time
-	busy     string
-	help     bool
+	input     inputKind
+	buf       string
+	pickCur   int
+	pickMove  bool       // the picker moves the track instead of adding a copy
+	drag      *dragState // a track is being dragged with the mouse (playlistedit.go)
+	confirm   func()
+	status    string
+	statusAt  time.Time
+	busy      string
+	downloads downloadQueue // downloads.go, download_queue.go
+	help      bool
 
 	settings bool // Z screen
 	setCur   int
@@ -395,6 +397,15 @@ func (m *model) nowPlaying() *Track {
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case downloadPlaylistMsg:
+		m.downloads.resolving--
+		if msg.err != nil {
+			m.setStatus(errMsg(msg.err.Error()))
+			return m, m.startQueuedDownloads()
+		}
+		return m, m.enqueueDownloads(msg.list.Tracks, msg.list)
+	case downloadFinishedMsg:
+		return m, m.finishDownload(msg)
 	case tea.WindowSizeMsg:
 		m.w, m.h = msg.Width, msg.Height
 	case tickMsg:
@@ -716,6 +727,19 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.closeLink()
 		return m, nil
 	}
+	if m.downloads.visible { // the queue window: the wheel scrolls, "Esc · Back" closes
+		switch e.Button {
+		case tea.MouseButtonWheelUp:
+			m.downloads.offset -= 3
+		case tea.MouseButtonWheelDown:
+			m.downloads.offset += 3
+		case tea.MouseButtonLeft:
+			if z, ok := m.hit(e.X, e.Y); ok && z.id == "downloadClose" {
+				m.downloads.visible = false
+			}
+		}
+		return m, nil
+	}
 	kind := m.areaAt(e.X, e.Y)
 	if m.settings && kind == "set" { // the settings panel handles its own area
 		switch e.Button {
@@ -820,7 +844,12 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		if np := m.nowPlaying(); np != nil {
 			return m, m.artistPage(*np)
 		}
+	case "downloadQueue":
+		m.openDownloadQueue()
 	case "btn":
+		if m.input == inDownload && len(z.act) == 1 && z.act[0] >= '1' && z.act[0] <= '5' { // a choice of the download menu
+			return m.keyInput(keyFor(z.act))
+		}
 		// footer/player buttons behave like their keys; an open text prompt is closed first
 		if m.input != inNone && m.input != inConfirm && z.act != "tab" && !strings.HasPrefix(z.act, "src:") {
 			m.input = inNone
@@ -861,6 +890,21 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.news {
 		m.news = false
+		return m, nil
+	}
+	if m.downloads.visible { // the queue window
+		switch s {
+		case "esc", "backspace":
+			m.downloads.visible = false
+		case "up":
+			m.downloads.offset--
+		case "down":
+			m.downloads.offset++
+		case "pgup":
+			m.downloads.offset -= m.h - 3
+		case "pgdown":
+			m.downloads.offset += m.h - 3
+		}
 		return m, nil
 	}
 	if m.input != inNone {
@@ -1036,6 +1080,10 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 		m.askDelete()
 	case "phone":
 		m.toPhone()
+	case "download":
+		m.input = inDownload
+	case "downloadTrack":
+		return m, m.downloadSelection(false)
 	}
 	return m, nil
 }
@@ -1151,6 +1199,19 @@ func (m *model) move(d int) {
 func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	s := k.String()
 	switch m.input {
+	case inDownload:
+		m.input = inNone
+		switch s {
+		case "1":
+			return m, m.downloadSelection(false)
+		case "2":
+			return m, m.downloadSelection(true)
+		case "3":
+			return m, openDownloads()
+		case "5":
+			m.openDownloadQueue()
+		}
+		return m, nil
 	case inConfirm:
 		if s == "y" || s == "н" || s == "enter" {
 			m.confirm()
@@ -1265,6 +1326,9 @@ func (m *model) View() string {
 	var out string
 	if m.news && m.anim == nil {
 		return m.viewNews(W, m.h)
+	}
+	if m.downloads.visible && m.anim == nil {
+		return m.viewDownloadQueue(W)
 	}
 	if m.linkScreen && m.anim == nil {
 		return m.viewLink(W, m.h)
@@ -1747,6 +1811,15 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 		b.add(stA.Render(" "+T("fNewPl")+" ") + stText.Render(sanitize(m.buf)) + cur)
 	case inRename:
 		b.add(stA.Render(" "+T("fRename")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fRenameHint")))
+	case inDownload:
+		b.add(stA.Render(" " + T("a.download") + " "))
+		chip("1 "+T("dl.track"), "1", true)
+		b.add(" ")
+		chip("2 "+T("dl.playlist"), "2", false)
+		b.add(" ")
+		chip("3 "+T("dl.folder"), "3", false)
+		b.add(" ")
+		chip("5 "+T("dl.queueButton"), "5", false)
 	case inConfirm:
 		b.add(stB.Render(" " + G.Err + " " + m.buf + "  "))
 		chip(T("yes"), "y", true)
@@ -1754,6 +1827,11 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 		chip(T("no"), "esc", false)
 	default:
 		switch {
+		case m.downloads.working(): // the downloads; a click opens the queue
+			prefix := " " + spinner() + " "
+			progress := prefix + m.downloads.summary(W-lipgloss.Width(prefix))
+			b.add(stA.Render(progress))
+			m.addZone(x, y1, min(W, lipgloss.Width(progress)), 1, "downloadQueue", 0, "")
 		case m.busy != "":
 			b.add(stA.Render(" " + spinner() + " " + m.busy))
 		case m.status != "" && time.Since(m.statusAt) < 6*time.Second:
@@ -1765,7 +1843,7 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 	l1 = trunc2(b.sb.String(), W)
 
 	// footer buttons show the CURRENT key of each action (they can be rebound in Z)
-	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"import", "import"}, {"newPl", "new"},
+	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"import", "import"}, {"newPl", "new"},
 		{"like", "♥"}, {"add", "add"}, {"theme", "theme"}, {"settings", "settings"}, {"help", "help"}, {"quit", "quit"}}
 	var k lineB
 	for _, kk := range keys {
