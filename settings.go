@@ -27,7 +27,7 @@ func (m *model) setRows() []setRow {
 	}
 	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
 		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""}, setRow{"lowperf", ""})
-	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"norm", ""}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
+	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"norm", ""}, setRow{"mpd", ""}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
 	for i := range eqFreqs {
 		r = append(r, setRow{"eqBand", strconv.Itoa(i)})
 	}
@@ -169,6 +169,19 @@ func (m *model) setChange(d int) {
 	case "eqOn":
 		m.cfg.EQOn = !m.cfg.EQOn
 		m.applyEQ()
+	case "mpd":
+		m.cfg.MPDOn = !m.cfg.MPDOn
+		m.saveCfg()
+		if !m.cfg.MPDOn {
+			stopMPD()
+			m.setStatus(okMsg(T("mpdOff")))
+		} else if err := startMPD(m.cfg, func(msg any) { prog.Send(msg) }); err != nil {
+			m.cfg.MPDOn = false
+			m.saveCfg()
+			m.setStatus(errMsg(Tf("mpdFail", mpdPort(m.cfg), err.Error())))
+		} else {
+			m.setStatus(okMsg(Tf("mpdOn", mpdAddr())))
+		}
 	case "norm":
 		m.cfg.Normalize = !m.cfg.Normalize
 		m.saveCfg()
@@ -202,7 +215,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar", "norm":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar", "norm", "mpd":
 		m.setChange(1)
 	case "layout":
 		m.openLayoutEditor()
@@ -469,6 +482,12 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.swOn")
 			}
 			label, value = T("s.eqOn"), "‹ "+v+" ›"
+		case "mpd":
+			v := T("s.animOff")
+			if a := mpdAddr(); m.cfg.MPDOn && a != "" {
+				v = Tf("s.mpdOn", a)
+			}
+			label, value = T("s.mpd"), "‹ "+v+" ›"
 		case "norm":
 			v := T("s.animOff")
 			if m.cfg.Normalize {

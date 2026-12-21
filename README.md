@@ -393,7 +393,7 @@ API keys are stored **only on your computer**.
 
 **What outputs the sound? Where does the PCM go?** BlankCloud does not touch the audio itself. It starts one hidden **mpv** and drives it over mpv's JSON IPC. mpv (with FFmpeg) decodes the stream or the file and sends the PCM to the system's audio API through its own output: WASAPI on Windows, PipeWire / PulseAudio / ALSA on Linux, CoreAudio on macOS. Choose the device with `BLANKCLOUD_MPV_ARGS="--audio-device=…"` (`mpv --audio-device=help` lists them). The equalizer is an FFmpeg filter inside mpv; the visualizer only reads loudness levels from mpv's `astats` filter, not the raw samples.
 
-**Does it work with mpd?** No: BlankCloud runs its own mpv and is not an mpd client or server. On Linux it speaks **MPRIS**, so `playerctl`, media keys, desktop media widgets and KDE Connect control it.
+**Does it work with mpd?** Since 2.20 BlankCloud can stand in for mpd: turn on **Settings → Sound → mpd server**, and mpc, ncmpcpp, Cantata, M.A.L.P. or a desktop widget connect to `127.0.0.1:6600` (another port: `"mpd_port"` in config.json) to play, pause, skip, change the volume, edit the queue and load your playlists. The sound is still BlankCloud's own mpv, so YouTube, the wave and the equalizer keep working; it does not read an mpd music database, and it listens on this computer only. If a real mpd already holds port 6600, choose another port. On Linux it speaks **MPRIS**, so `playerctl`, media keys, desktop media widgets and KDE Connect control it.
 
 **YouTube stopped playing.** Update yt-dlp: `yt-dlp -U` or `winget upgrade yt-dlp.yt-dlp`.
 

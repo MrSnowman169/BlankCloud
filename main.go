@@ -101,6 +101,11 @@ func main() {
 	startPresence()                                  // Discord status (only with a client ID and the option on)
 	startMPRIS(func(msg any) { prog.Send(msg) })     // Linux: media keys and the desktop's media widget
 	startLink(cfg, func(msg any) { prog.Send(msg) }) // the paired phone: remote control, karaoke, handoff
+	if cfg.MPDOn {                                   // mpd clients (mpc, ncmpcpp…) on 127.0.0.1
+		if err := startMPD(cfg, func(msg any) { prog.Send(msg) }); err != nil {
+			m.setStatus(errMsg(Tf("mpdFail", mpdPort(cfg), err.Error())))
+		}
+	}
 	if !cfg.NoAutoUpdate && AppVersion != "dev" {
 		go autoUpdate(func(s string) { prog.Send(statusMsg(s)) })
 	}
@@ -125,6 +130,7 @@ func main() {
 	stopPresence()
 	stopMPRIS()
 	stopLink()
+	stopMPD()
 	pl.Close()
 	cfg.Save()
 	lib.Save()

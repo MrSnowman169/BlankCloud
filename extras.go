@@ -429,6 +429,11 @@ func init() {
 	for k, v := range map[string][3]string{
 		"s.swOn":          {"вкл", "увімк", "on"},
 		"s.hEq":           {"ЗВУК", "ЗВУК", "SOUND"},
+		"s.mpd":           {"Сервер mpd (mpc, ncmpcpp…)", "Сервер mpd (mpc, ncmpcpp…)", "mpd server (mpc, ncmpcpp…)"},
+		"s.mpdOn":         {"вкл · %s", "увімк · %s", "on · %s"},
+		"mpdOn":           {"mpd-клиенты могут подключаться к %s", "mpd-клієнти можуть під'єднуватися до %s", "mpd clients can connect to %s"},
+		"mpdOff":          {"сервер mpd выключен", "сервер mpd вимкнено", "mpd server off"},
+		"mpdFail":         {"порт %d занят (уже работает mpd?): %s", "порт %d зайнятий (вже працює mpd?): %s", "port %d is busy (is mpd running?): %s"},
 		"s.norm":          {"Выравнивание громкости", "Вирівнювання гучності", "Even loudness"},
 		"s.normOn":        {"вкл: треки одинаково громкие", "увімк: треки однаково гучні", "on: every track equally loud"},
 		"s.eqOn":          {"Эквалайзер звука", "Еквалайзер звуку", "Sound equalizer"},
