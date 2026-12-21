@@ -116,6 +116,10 @@ func (m *model) startQueuedDownloads() tea.Cmd {
 			return downloadFinishedMsg{job, saved, newFile, err}
 		})
 	}
+	if !q.working() && m.sendAfterDownload { // U pressed while downloading: now it can go
+		m.sendAfterDownload = false
+		m.sendDownloads()
+	}
 	return tea.Batch(commands...)
 }
 

@@ -1029,7 +1029,7 @@ func (z *zenView) queueNote() string {
 // what does not fit is left out, the least needed first
 func (z *zenView) hints(y int) {
 	m := z.m
-	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"import", "import"}, {"newPl", "new"},
+	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"sendDownloads", T("dl.phone")}, {"import", "import"}, {"newPl", "new"},
 		{"like", "♥"}, {"add", "add"}, {"theme", "theme"}, {"settings", "settings"}, {"help", "help"}, {"quit", "quit"}}
 	width := func(sep int) int {
 		n := -sep

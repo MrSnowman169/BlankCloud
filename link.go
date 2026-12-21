@@ -76,8 +76,10 @@ type linkState struct {
 	Style     string    `json:"style"`
 	Lang      string    `json:"lang"`
 	Karaoke   bool      `json:"karaoke"`
-	Handoff   int64     `json:"handoff"` // id of a track waiting to be taken over, 0 = none
-	Rev       int       `json:"rev"`     // changes on anything but pos
+	Handoff   int64     `json:"handoff"`   // id of a track waiting to be taken over, 0 = none
+	Transfer  int64     `json:"transfer"`  // id of a downloads transfer waiting for the phone (U), 0 = none
+	Downloads bool      `json:"downloads"` // this PC serves /v1/downloads (the fork's phone app reads them)
+	Rev       int       `json:"rev"`       // changes on anything but pos
 }
 
 // linkHandoff: "continue on the phone" — what was playing, where, and from what
@@ -124,6 +126,7 @@ func linkToken(cfg *Config) string {
 // startLink starts the server (once). It only listens when a phone is paired or
 // the pairing screen is open, so a player that never used the feature opens no port.
 func startLink(cfg *Config, send func(any)) {
+	restoreDownloadRequest(cfg) // a transfer asked for before a restart still waits for the phone
 	link.mu.Lock()
 	link.cfg, link.send = cfg, send
 	link.mu.Unlock()
@@ -159,6 +162,9 @@ func linkListen() error {
 	mux.HandleFunc("/v1/lyrics", linkAuth(linkLyrics))
 	mux.HandleFunc("/v1/search", linkAuth(linkSearch))
 	mux.HandleFunc("/v1/handoff", linkAuth(linkGetHandoff))
+	mux.HandleFunc("/v1/downloads", linkAuth(linkDownloadList))
+	mux.HandleFunc("/v1/downloads/received", linkAuth(linkDownloadsReceived))
+	mux.HandleFunc("/v1/downloads/", linkAuth(linkDownloadAudio))
 	link.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go link.srv.Serve(ln)
 	go linkBeacon(link.port)
@@ -317,6 +323,9 @@ func linkPair(w http.ResponseWriter, r *http.Request) {
 	}
 	var out map[string]any
 	linkDo(func(m *model) tea.Cmd {
+		if m.cfg.LinkPhone != req.ID { // another phone: a transfer meant for the old one is not its
+			downloadRequest.Store(0)
+		}
 		m.cfg.LinkPhone, m.cfg.LinkPhoneName = req.ID, sanitize(trunc(req.Name, 40))
 		m.cfg.Save()
 		if m.linkScreen {
@@ -718,6 +727,7 @@ func (m *model) syncLink(now time.Time) {
 		}
 	}
 	st.Handoff = m.linkHO
+	st.Transfer, st.Downloads = downloadRequest.Load(), true
 
 	link.mu.Lock()
 	prev := link.state
@@ -811,6 +821,7 @@ func (m *model) closeLink() {
 // unlinkPhone forgets the phone and makes the old QR code useless
 func (m *model) unlinkPhone() {
 	m.cfg.LinkPhone, m.cfg.LinkPhoneName, m.cfg.LinkToken = "", "", ""
+	downloadRequest.Store(0)
 	m.cfg.Save()
 	os.Remove(handoffPath())
 	stopLink()

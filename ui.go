@@ -118,17 +118,18 @@ type model struct {
 	eq       [eqBars]float64
 	bt       beatState
 
-	input     inputKind
-	buf       string
-	pickCur   int
-	pickMove  bool       // the picker moves the track instead of adding a copy
-	drag      *dragState // a track is being dragged with the mouse (playlistedit.go)
-	confirm   func()
-	status    string
-	statusAt  time.Time
-	busy      string
-	downloads downloadQueue // downloads.go, download_queue.go
-	help      bool
+	input             inputKind
+	buf               string
+	pickCur           int
+	pickMove          bool       // the picker moves the track instead of adding a copy
+	drag              *dragState // a track is being dragged with the mouse (playlistedit.go)
+	confirm           func()
+	status            string
+	statusAt          time.Time
+	busy              string
+	downloads         downloadQueue // downloads.go, download_queue.go
+	sendAfterDownload bool          // U was pressed while downloading: send once the queue is empty
+	help              bool
 
 	settings bool // Z screen
 	setCur   int
@@ -1090,6 +1091,8 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 		m.input = inDownload
 	case "downloadTrack":
 		return m, m.downloadSelection(false)
+	case "sendDownloads":
+		m.sendDownloads()
 	}
 	return m, nil
 }
@@ -1853,7 +1856,7 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 	l1 = trunc2(b.sb.String(), W)
 
 	// footer buttons show the CURRENT key of each action (they can be rebound in Z)
-	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"import", "import"}, {"newPl", "new"},
+	keys := [][2]string{{"play", "play"}, {"wave", "wave"}, {"search", "search"}, {"download", T("dl.button")}, {"sendDownloads", T("dl.phone")}, {"import", "import"}, {"newPl", "new"},
 		{"like", "♥"}, {"add", "add"}, {"theme", "theme"}, {"settings", "settings"}, {"help", "help"}, {"quit", "quit"}}
 	var k lineB
 	for _, kk := range keys {

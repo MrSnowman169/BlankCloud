@@ -15,6 +15,7 @@ var actions = []action{
 	{"delete", "d"}, {"artist", "e"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
 	{"karaoke", "`"}, {"phone", "h"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},
 	{"download", "m"}, {"downloadTrack", "S"}, // the download menu · the selected track at once (Shift+S)
+	{"sendDownloads", "u"}, // the downloads to the phone over Wi-Fi
 }
 
 // extra keys that work as long as the user didn't bind them to something else

@@ -40,8 +40,10 @@ type savedList struct {
 }
 
 type downloadCatalog struct {
-	Tracks map[string]savedAudio `json:"tracks"` // download key → file
-	Lists  map[string]savedList  `json:"lists"`
+	Tracks     map[string]savedAudio `json:"tracks"` // download key → file
+	Lists      map[string]savedList  `json:"lists"`
+	Pending    int64                 `json:"pending"`              // the transfer waiting for the phone (downloads_link.go)
+	PendingFor string                `json:"pendingFor,omitempty"` // … and which phone it is for
 }
 
 var downloadsMu sync.Mutex
@@ -187,7 +189,7 @@ func saveDesktopTrack(track Track) (key string, newFile bool, err error) {
 		return key, false, errors.New("empty audio file")
 	}
 	item := savedAudio{ID: hex.EncodeToString(digest.Sum(nil)), Name: downloadName(track, key, strings.ToLower(filepath.Ext(path))), Size: n,
-		Track: Track{Title: track.Title, Artist: track.Artist, Duration: track.Duration, AID: track.AID}}
+		Track: Track{Title: track.Title, Artist: track.Artist, Duration: track.Duration}}
 	if err := os.Rename(path, item.path()); err != nil {
 		return key, false, err
 	}
