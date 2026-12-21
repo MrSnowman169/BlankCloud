@@ -815,7 +815,11 @@ func (m *model) closeLink() {
 	link.mu.Lock()
 	link.pairing = false
 	link.mu.Unlock()
-	m.linkScreen = false
+	m.linkScreen, m.linkNotice = false, ""
+	if m.linkImage != "" { // the big QR picture holds the pairing secret: not left lying around
+		os.Remove(m.linkImage)
+		m.linkImage = ""
+	}
 }
 
 // unlinkPhone forgets the phone and makes the old QR code useless

@@ -1,6 +1,10 @@
 package main
 
 import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -11,13 +15,23 @@ import (
 // module is a whole number of cells, or scanners fail), drawn dark on white like
 // print, whatever the theme; under it what to do and where the app is.
 func (m *model) viewLink(W, H int) string {
+	if W < 4 || H < 2 {
+		return ""
+	}
+	// the code to type by hand, whole: cut into lines rather than with an ellipsis
+	code := []string{stDim.Render(T("link.code"))}
+	for rest := linkURL(m.cfg); rest != ""; {
+		end := min(W-2, len(rest))
+		code = append(code, stText.Render(rest[:end]))
+		rest = rest[end:]
+	}
 	text := []string{
 		stA.Bold(true).Render(spaced(T("link.title"), 1)),
 		stText.Render(trunc(T("link.scan"), W-2)),
 		stDim.Render(trunc(T("link.sameNet"), W-2)),
 		stDim.Render(T("link.apk")+" ") + stB.Render(trunc(linkRepo, W-20)),
 	}
-	text = append(text, stDim.Render(T("link.code")+" ")+stText.Render(trunc(linkURL(m.cfg), W-30)))
+	text = append(text, code...)
 	if hint, cmd := linkFirewallHint(); cmd != "" {
 		text = append(text, stDim.Render(hint+" ")+stPlay.Render(trunc(cmd, W-lipgloss.Width(hint)-3)))
 	} else {
@@ -29,8 +43,12 @@ func (m *model) viewLink(W, H int) string {
 	if len(linkAddrs()) == 0 {
 		text = append(text, stPlay.Render(trunc(errMsg(T("link.noNet")), W-2)))
 	}
-	text = append(text, stDim.Render(T("link.close")))
-	short := []string{text[0], text[len(text)-1]} // a small window keeps the code, not the words
+	footer := []string{stDim.Render(trunc(Tf("link.close", "O"), W-2))}
+	if m.linkNotice != "" {
+		footer = append(footer, stPlay.Render(trunc(m.linkNotice, W-2)))
+	}
+	text = append(text, footer...)
+	short := append(append([]string{text[0]}, code...), footer...) // a small window keeps the code, not the words
 
 	var qr []string
 	type try struct {
@@ -70,6 +88,48 @@ func (m *model) viewLink(W, H int) string {
 		out = append(out, "")
 	}
 	return strings.Join(out[:H], "\n")
+}
+
+// showLinkQR (O on the pairing screen): the code as a big picture in its own window, for
+// a small terminal or a camera that will not read the cells
+func (m *model) showLinkQR() {
+	m.linkNotice = ""
+	if err := m.openLinkImage(); err != nil {
+		m.linkNotice = T("link.qrError")
+	}
+}
+
+// openLinkImage writes the QR code as a 512 px PNG into the data folder (removed when the
+// pairing screen closes) and opens it in the system's picture viewer
+func (m *model) openLinkImage() error {
+	png, err := qrcode.Encode(linkURL(m.cfg), qrcode.Medium, 512)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(dataDir(), "pairing-qr.png")
+	if err := os.WriteFile(path, png, 0o600); err != nil {
+		return err
+	}
+	m.linkImage = path
+	return openImage(path)
+}
+
+// openImage: the picture in the system's viewer (swapped in tests)
+var openImage = func(path string) error {
+	var command *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		command = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", path)
+	case "darwin":
+		command = exec.Command("open", path)
+	default:
+		command = exec.Command("xdg-open", path)
+	}
+	if err := command.Start(); err != nil {
+		return err
+	}
+	go command.Wait()
+	return nil
 }
 
 // qrLines draws the code with a white margin of quiet modules at the largest scale that

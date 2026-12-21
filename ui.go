@@ -158,6 +158,8 @@ type model struct {
 
 	// phone link (link.go)
 	linkScreen           bool      // the QR code is on the screen
+	linkImage            string    // the big QR picture (O), removed when the screen closes
+	linkNotice           string    // why it did not open
 	linkOpened           time.Time // when it opened: a key still held from opening it must not close it
 	linkSeek             float64   // position to jump to once the track sent by the phone has loaded
 	linkLyr              time.Time // the phone asked for lyrics at this moment
@@ -903,7 +905,11 @@ func (m *model) key(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	if m.linkScreen { // the QR code: any key closes it
+	if m.linkScreen { // the QR code: O opens it big in its own window, any other key closes it
+		if normKey(s) == "o" || normKey(s) == "O" {
+			m.showLinkQR()
+			return m, nil
+		}
 		if time.Since(m.linkOpened) > 600*time.Millisecond {
 			m.closeLink()
 		}
