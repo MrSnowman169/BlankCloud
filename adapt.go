@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"math/rand"
 	"time"
 )
 
@@ -12,9 +13,85 @@ var adaptedTheme = func() Theme { t := autoTheme(defaultAccent); t.Name = "adapt
 
 const adaptFade = 900 * time.Millisecond
 
-// coverAccent picks the cover's most prominent vivid color (hue histogram
-// weighted by saturation and brightness); grey covers give a cool silver
+// coverRand picks the random spot of the cover; tests swap it for a seeded one
+var coverRand = rand.Intn
+
+// accentHue: hue of the previous accent (-1: none), so the next track of the
+// same album takes a differently colored spot when the cover has one
+var accentHue = -1.0
+
+// coverAccent takes the color of a random vivid spot of the cover, a new one
+// for every track; grey / black-and-white covers fall back to the most
+// prominent color, or a cool silver
 func coverAccent(c *Cover) [3]float64 {
+	col, ok := coverSpot(c, accentHue)
+	if !ok {
+		accentHue = -1
+		return coverProminent(c)
+	}
+	accentHue, _, _ = rgbToHSL(col)
+	return col
+}
+
+func hueDist(a, b float64) float64 {
+	d := math.Abs(a - b)
+	return math.Min(d, 360-d)
+}
+
+// coverSpot: a random pixel that is neither grey nor too dark nor washed-out,
+// preferably 35°+ away from prevHue, averaged with its like-colored 3×3
+// neighbours; false when under 1% of the cover qualifies
+func coverSpot(c *Cover, prevHue float64) ([3]float64, bool) {
+	if c == nil || c.n <= 0 || len(c.px) != c.n*c.n {
+		return [3]float64{}, false
+	}
+	hue := make([]float64, len(c.px)) // -1: not a candidate
+	var all, far []int
+	for i, p := range c.px {
+		h, s, l := rgbToHSL([3]float64{float64(p[0]), float64(p[1]), float64(p[2])})
+		hue[i] = -1
+		if s < 0.28 || l < 0.25 || l > 0.85 {
+			continue
+		}
+		hue[i] = h
+		all = append(all, i)
+		if prevHue >= 0 && hueDist(h, prevHue) >= 35 {
+			far = append(far, i)
+		}
+	}
+	if len(all) == 0 || len(all) < len(c.px)/100 {
+		return [3]float64{}, false
+	}
+	pool := all
+	if len(far) > 0 && len(far) >= len(c.px)/200 { // a stray pixel or two is no "other color"
+		pool = far
+	}
+	i := pool[coverRand(len(pool))]
+	x, y := i%c.n, i/c.n
+	var sum [3]float64
+	k := 0.0
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			nx, ny := x+dx, y+dy
+			if nx < 0 || ny < 0 || nx >= c.n || ny >= c.n {
+				continue
+			}
+			j := ny*c.n + nx
+			if hue[j] < 0 || hueDist(hue[j], hue[i]) > 30 { // an edge must not muddy the color
+				continue
+			}
+			for ch := range sum {
+				sum[ch] += float64(c.px[j][ch])
+			}
+			k++
+		}
+	}
+	return [3]float64{sum[0] / k, sum[1] / k, sum[2] / k}, true
+}
+
+// coverProminent picks the cover's most prominent vivid color (hue histogram
+// weighted by saturation and brightness); grey covers give a cool silver
+func coverProminent(c *Cover) [3]float64 {
 	const bins = 24
 	var w [bins]float64
 	var sum [bins][3]float64
