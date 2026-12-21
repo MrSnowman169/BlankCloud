@@ -253,9 +253,19 @@ type relNote struct {
 var changelog = []relNote{
 	{ver: "2.20", items: [3][]string{
 		{
+			"Рекомендации внизу плейлистов: «Для тебя» — в стиле последних 20 прослушанных, «Может понравиться» — новые исполнители (выключаются в настройках)",
+			"Скачивание треков и плейлистов: M — меню, Shift+S — трек сразу; по два одновременно, без повторов",
+			"Офлайн: скачанный трек играет из файла из любого плейлиста; меню «Мои загрузки»",
+			"U — передать загрузки на телефон по Wi-Fi вместе с плейлистами",
+			"Клики в Now Playing и караоке: трек — в списке, артист — его страница, плейлист — очередь; Esc назад",
+			"Страница артиста сразу показывает его треки из библиотеки, пока грузится дискография",
+			"Esc «назад» помнит позицию в обоих столбцах и фокус",
+			"Крупный QR-код привязки в отдельном окне (O); привязка пропускает VPN, Hamachi, Docker, VirtualBox",
+			"Лайк теперь на B (был F); изменённые тобой клавиши не трогаются",
+			"Девять пунктов выше пришли из форка pristenskiiMichail — спасибо!",
 			"Subsonic / Navidrome: листай библиотеку сервера — исполнители, альбомы, плейлисты (Enter в пустом поиске SUB)",
 			"Плейлисты мышкой: перетаскивай треки, кидай их на другой плейлист, удаляй средней кнопкой",
-			"Перемешать сам плейлист: M или кнопка в окне выбора плейлиста (с подтверждением)",
+			"Перемешать сам плейлист: Shift+M или кнопка в окне выбора плейлиста (с подтверждением)",
 			"Ровная громкость между треками: Настройки → Звук",
 			"Сервер mpd: mpc, ncmpcpp и виджеты управляют BlankCloud (Настройки → Звук)",
 			"Папку с музыкой для LOC можно выбрать в настройках",
@@ -264,9 +274,19 @@ var changelog = []relNote{
 			"Установщики проверяют, что mpv действительно встал, и знают Void, Gentoo, Solus и Nix",
 		},
 		{
+			"Рекомендації внизу плейлистів: «Для тебе» — у стилі останніх 20 прослуханих, «Може сподобатися» — нові виконавці (вимикаються в налаштуваннях)",
+			"Завантаження треків і плейлистів: M — меню, Shift+S — трек одразу; по два одночасно, без повторів",
+			"Офлайн: завантажений трек грає з файлу з будь-якого плейлиста; меню «Мої завантаження»",
+			"U — передати завантаження на телефон через Wi-Fi разом із плейлистами",
+			"Кліки в Now Playing і караоке: трек — у списку, виконавець — його сторінка, плейлист — черга; Esc назад",
+			"Сторінка виконавця одразу показує його треки з бібліотеки, поки вантажиться дискографія",
+			"Esc «назад» пам'ятає позицію в обох стовпцях і фокус",
+			"Великий QR-код прив'язки в окремому вікні (O); прив'язка пропускає VPN, Hamachi, Docker, VirtualBox",
+			"Лайк тепер на B (був F); змінені тобою клавіші не чіпаються",
+			"Дев'ять пунктів вище прийшли з форку pristenskiiMichail — дякуємо!",
 			"Subsonic / Navidrome: гортай бібліотеку сервера — виконавці, альбоми, плейлисти (Enter у порожньому пошуку SUB)",
 			"Плейлисти мишкою: перетягуй треки, кидай їх на інший плейлист, видаляй середньою кнопкою",
-			"Перемішати сам плейлист: M або кнопка у вікні вибору плейлиста (з підтвердженням)",
+			"Перемішати сам плейлист: Shift+M або кнопка у вікні вибору плейлиста (з підтвердженням)",
 			"Рівна гучність між треками: Налаштування → Звук",
 			"Сервер mpd: mpc, ncmpcpp і віджети керують BlankCloud (Налаштування → Звук)",
 			"Теку з музикою для LOC можна вибрати в налаштуваннях",
@@ -275,9 +295,19 @@ var changelog = []relNote{
 			"Інсталятори перевіряють, що mpv справді встав, і знають Void, Gentoo, Solus і Nix",
 		},
 		{
+			"Recommendations under the playlists: \"For you\" in the style of your last 20 tracks, \"You may like\" by new artists (off in the settings)",
+			"Download tracks and playlists: M opens the menu, Shift+S the track at once; two at a time, nothing twice",
+			"Offline: a downloaded track plays from its file from any playlist; \"My downloads\"",
+			"U sends the downloads to the phone over Wi-Fi, playlists included",
+			"Clicks in Now Playing and karaoke: the track in its list, the artist's page, the queue; Esc goes back",
+			"The artist page shows their tracks from your library at once, while the discography loads",
+			"Esc \"back\" remembers both columns and the focus",
+			"A big pairing QR code in its own window (O); pairing skips VPN, Hamachi, Docker, VirtualBox",
+			"Like is on B now (was F); keys you changed are left alone",
+			"The nine items above come from the fork of pristenskiiMichail — thank you!",
 			"Subsonic / Navidrome: browse the server's library — artists, albums, playlists (Enter in an empty SUB search)",
 			"Playlists by mouse: drag tracks, drop them on another playlist, delete with the middle button",
-			"Shuffle a playlist itself: M or the button in the playlist picker (asks first)",
+			"Shuffle a playlist itself: Shift+M or the button in the playlist picker (asks first)",
 			"Even loudness between tracks: Settings → Sound",
 			"mpd server: mpc, ncmpcpp and widgets control BlankCloud (Settings → Sound)",
 			"The music folder for LOC can be chosen in the settings",
@@ -426,6 +456,15 @@ func (m *model) viewNews(W, H int) string {
 		body = append(body, " "+stDim.Render(T("news.empty")))
 	}
 	body = append([]string{""}, body...)
+	if room := H - 5; len(body) > room && room > 3 { // taller than the window: what fits, and how much more
+		more := 0
+		for _, l := range body[room-1:] {
+			if strings.Contains(l, G.Dia) {
+				more++
+			}
+		}
+		body = append(body[:room-1], " "+stDim.Render(Tf("news.more", more)))
+	}
 	body = append(body, "", " "+stDim.Render(T("news.close")))
 	card := strings.Split(box(title, body, bw, len(body)+2, true), "\n")
 	top := max(0, (H-len(card))/2)
@@ -488,6 +527,7 @@ func init() {
 		"news.title":      {"ЧТО НОВОГО", "ЩО НОВОГО", "WHAT'S NEW"},
 		"news.history":    {"ИСТОРИЯ ОБНОВЛЕНИЙ", "ІСТОРІЯ ОНОВЛЕНЬ", "UPDATE HISTORY"},
 		"news.close":      {"Любая клавиша — закрыть", "Будь-яка клавіша — закрити", "Any key closes"},
+		"news.more":       {"… и ещё %d — полный список в README", "… і ще %d — повний список у README", "… and %d more: the whole list is in the README"},
 	} {
 		tr[k] = v
 	}

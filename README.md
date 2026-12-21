@@ -52,9 +52,21 @@ Your music. Your terminal. Your performance.
 
 ### 🆕 New in v2.20
 
+- ✦ **Recommendations**: **For you** (20 tracks in the style of the last 20 you listened to) and **You may like** (20 by artists new to you) sit at the bottom of the playlist column and refresh by themselves. They can be turned off in Settings → Player.
+- ⬇ **Downloads**: `M` opens the download menu (the track, the whole playlist in its order, the folder, my downloads, the queue); `Shift+S` downloads the selected track at once. Two at a time, nothing twice.
+- 📴 **Offline**: a downloaded track plays from its file, from any playlist, with or without the internet; **My downloads** lists them all.
+- 📲 **Downloads to the phone over Wi-Fi** (`U`): the files and the downloaded playlists go to the phone app the next time it is on the link.
+- 👆 **Clicks in Now Playing**: the title shows the track in its playlist, the artist opens the artist's page, the playlist line opens the queue; in karaoke too. `Esc` comes back.
+- 👤 **The artist page** opens at once with the artist's tracks you already have, while the discography loads.
+- ↩ **`Esc` remembers** where both columns stood and which had the focus.
+- 🔳 **A big QR code** in its own window (`O` on the pairing screen); the pairing picks the address of your real network and skips VPN, Hamachi, Docker and VirtualBox.
+- ♥ **Like is on `B` now** (it was `F`). Keys you changed stay yours.
+
+  These nine come from the fork of [pristenskiiMichail](https://github.com/pristenskiiMichail/BlankCloud), ported with thanks.
+
 - 🛰 **Browse your Subsonic / Navidrome server**: press Enter in an empty **SUB** search to see its playlists, albums (newest, all, random) and artists.
 - 🖱 **Edit playlists with the mouse**: drag a track to reorder it, drop it on another playlist to move it there, middle-click to delete. The right-click picker can move instead of copy.
-- 🔀 **Shuffle a playlist itself** (`M`, after a confirmation): the order in the playlist changes, unlike the shuffle mode.
+- 🔀 **Shuffle a playlist itself** (`Shift+M`, after a confirmation): the order in the playlist changes, unlike the shuffle mode.
 - 🔊 **Even loudness between tracks**: Settings → Sound → Even loudness.
 - 🎛 **mpd server**: mpc, ncmpcpp, Cantata or a desktop widget control BlankCloud (Settings → Sound → mpd server). See the [FAQ](#faq).
 - 📂 **The LOC music folder** can be set in Settings, not only with `--music-dir`.
@@ -209,8 +221,10 @@ The ASCII cover spins in 3D and takes its colors from the real one. `X` turns it
 <a name="library"></a>
 ### 📂 Library & playlists
 
-- **♥ Liked** (`F`) and your own playlists: create `C`, add a track `A`, delete `D`.
-- An opened album or playlist is saved to your library with a double `F`.
+- **♥ Liked** (`B`) and your own playlists: create `C`, add a track `A`, delete `D`.
+- An opened album or playlist is saved to your library with a double `B`.
+- **Recommendations** at the bottom of the column: **For you** and **You may like**, made from what you listened to (30 s or more) with YouTube Music's radio. They cannot be edited; a double `B` saves a copy. Off in Settings → Player.
+- **Downloads**: `M` → `1` the track, `2` the playlist, `3` the folder, `4` my downloads, `5` the queue; `Shift+S` the track at once. A downloaded track plays from its file even offline.
 - Everything is stored locally; updates and reinstalls do not touch the library.
 
 <a name="own-music"></a>
@@ -304,6 +318,8 @@ The Android app is [BlankCloud-mobile](https://github.com/MrSnowman169/BlankClou
 - **Remote**: controls, the queue, playlists and search from the phone.
 - **Karaoke station**: the phone shows the lyrics of what plays on the computer.
 - **Continue on the phone** (`h`): the track moves to the phone with its position and queue.
+- **Downloads to the phone** (`U`): what you downloaded on the computer goes to the phone over Wi-Fi, playlists included (needs the phone app from [pristenskiiMichail/BlankCloud-mobile](https://github.com/pristenskiiMichail/BlankCloud-mobile)).
+- **A big QR code**: `O` on the pairing screen opens it in its own window; the code to type by hand is shown whole.
 - API keys and playlists are copied to the phone; a playlist can be sent back too.
 
 <a name="speed"></a>
@@ -330,7 +346,10 @@ Starts instantly, any action is one key or one click. A single file, with no bac
 | `/` | search |
 | `i` | import by link |
 | `c` / `a` / `d` | new playlist / add a track / delete |
-| `f` | ♥ to Liked; twice — save the album to your library |
+| `b` | ♥ to Liked; twice — save the album to your library |
+| `m` / `Shift+S` | download menu / download the track at once |
+| `Shift+M` | shuffle the playlist itself |
+| `u` | send the downloads to the phone |
 | `e` | artist page |
 | `x` | cover: ASCII ↔ pixels |
 | `` ` `` | karaoke |
