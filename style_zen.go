@@ -922,7 +922,7 @@ func (z *zenView) prompt(y int) bool {
 	label, hint := "", ""
 	switch m.input {
 	case inSearch:
-		label, hint = G.Search+" "+strings.ToLower(T("fSearch")), T("fSearchHint")
+		label, hint = G.Search+" "+strings.ToLower(T("fSearch")), searchHint(m.searchSrc, m.buf)
 	case inImport:
 		label, hint = strings.ToLower(T("fImport")), T("fImportHint")
 	case inNewPl:

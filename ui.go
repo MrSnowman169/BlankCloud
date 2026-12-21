@@ -1170,6 +1170,13 @@ func (m *model) keyInput(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 		q := strings.TrimSpace(m.buf)
 		kind := m.input
 		m.input = inNone
+		if q == "" && kind == inSearch && m.searchSrc == "sub" { // an empty SUB search: the server's library
+			m.busy = T("subLoading")
+			return m, func() tea.Msg {
+				p, err := subsonicHome()
+				return openMsg{list: p, err: err}
+			}
+		}
 		if q == "" {
 			return m, nil
 		}
@@ -1700,7 +1707,7 @@ func (m *model) footerLines(x, y1, y2, W int) (l1, l2 string) {
 		for _, id := range searchSources {
 			chip(srcLabel[id], "src:"+id, m.searchSrc == id)
 		}
-		b.add(" " + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fSearchHint")))
+		b.add(" " + stText.Render(sanitize(m.buf)) + cur + stDim.Render(searchHint(m.searchSrc, m.buf)))
 	case inImport:
 		b.add(stA.Render(" "+T("fImport")+" ") + stText.Render(sanitize(m.buf)) + cur + stDim.Render(T("fImportHint")))
 	case inNewPl:

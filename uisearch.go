@@ -13,6 +13,14 @@ func defaultSource(cfg *Config) string {
 	return "ytm"
 }
 
+// searchHint: the hint after the search text; with SUB and nothing typed, how to browse the server
+func searchHint(src, buf string) string {
+	if src == "sub" && buf == "" {
+		return T("subBrowseHint")
+	}
+	return T("fSearchHint")
+}
+
 // setSource only switches the source; it becomes the default once a search is run with it
 func (m *model) setSource(src string) {
 	m.searchSrc = src
@@ -34,6 +42,13 @@ func (m *model) liveLib() {
 // openKind opens an artist page, an album or a playlist row as a list.
 // Albums and playlists start playing from the first track right away.
 func (m *model) openKind(t Track) tea.Cmd {
+	if isSubRow(t) { // an artist / album / playlist of your Subsonic server
+		m.busy = Tf("opening", sanitize(t.Title))
+		return func() tea.Msg {
+			p, play, err := openSubsonic(t)
+			return openMsg{list: p, err: err, play: play}
+		}
+	}
 	switch t.Kind {
 	case "head":
 		return nil
@@ -72,6 +87,9 @@ func (m *model) openArtist(id, name, avatar string) tea.Cmd {
 // artistOfTrack: E — the artist page of the selected track, or of the playing one
 func (m *model) artistOfTrack() tea.Cmd {
 	if s := m.selTrack(); s != nil {
+		if isSubRow(*s) && s.Kind == "artist" {
+			return m.openKind(*s)
+		}
 		switch s.Kind {
 		case "artist":
 			return m.openArtist(s.URL, s.Title, s.Cover)
