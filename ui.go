@@ -981,6 +981,8 @@ func (m *model) doAction(act string) (tea.Model, tea.Cmd) {
 		m.setVol(m.vol - 5)
 	case "shuffle":
 		m.shuffle = !m.shuffle
+	case "shufflePl": // the order of the playlist itself, not the shuffle mode
+		m.askShuffle()
 	case "repeat":
 		m.repeat = (m.repeat + 1) % 4
 		m.cfg.Repeat = m.repeat

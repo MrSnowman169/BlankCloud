@@ -10,7 +10,7 @@ type action struct{ id, def string }
 
 var actions = []action{
 	{"play", " "}, {"next", "n"}, {"prev", "p"}, {"seekFwd", "right"}, {"seekBack", "left"},
-	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"repeat", "r"},
+	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"shufflePl", "m"}, {"repeat", "r"},
 	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "f"}, {"add", "a"},
 	{"delete", "d"}, {"artist", "e"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
 	{"karaoke", "`"}, {"phone", "h"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},

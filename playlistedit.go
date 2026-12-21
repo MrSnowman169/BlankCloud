@@ -1,6 +1,8 @@
 package main
 
 import (
+	"math/rand"
+
 	"github.com/charmbracelet/lipgloss"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -162,6 +164,7 @@ func (m *model) pickActs() []pickAct {
 	return []pickAct{
 		{"⇢ " + mode, "move", m.pickMove},
 		{"✕ " + T("pickDel"), "del", false},
+		{"⇄ " + T("pickShuffle"), "shufflePl", false},
 	}
 }
 
@@ -189,6 +192,9 @@ func (m *model) pickDo(id string) {
 	case "del":
 		m.input = inNone
 		m.askDelete()
+	case "shufflePl":
+		m.input = inNone
+		m.askShuffle()
 	}
 }
 
@@ -207,6 +213,52 @@ func (m *model) pickChosen(i int) {
 		return
 	}
 	m.addTo(m.lib.Playlists[i], *t)
+}
+
+// askShuffle: the "shuffle the playlist" command (M, or the picker's button). Unlike the
+// shuffle mode it changes the order saved in the playlist itself, so it asks first.
+func (m *model) askShuffle() {
+	pl := m.curList()
+	if pl == nil || m.ownIndex(pl) < 0 {
+		m.setStatus("· " + T("shufOwnOnly"))
+		return
+	}
+	if len(pl.Tracks) < 2 {
+		m.setStatus("· " + T("shufTooShort"))
+		return
+	}
+	m.input, m.buf = inConfirm, Tf("shufAsk", sanitize(pl.Name), len(pl.Tracks))
+	m.confirm = func() {
+		shuffleTracks(pl.Tracks, rand.Intn)
+		m.lib.Save()
+		m.trCur, m.trOff = 0, 0
+		m.move(0)
+		m.setStatus(okMsg(Tf("shufDone", pl.Name)))
+	}
+}
+
+// shuffleTracks: Fisher–Yates with the given source of randomness (tests pass their own).
+// A list of two or more never comes back in the same order.
+func shuffleTracks(ts []Track, intn func(int) int) {
+	if len(ts) < 2 {
+		return
+	}
+	before := make([]string, len(ts))
+	for i, t := range ts {
+		before[i] = trackKey(t)
+	}
+	for try := 0; try < 8; try++ {
+		for i := len(ts) - 1; i > 0; i-- {
+			j := intn(i + 1)
+			ts[i], ts[j] = ts[j], ts[i]
+		}
+		for i, t := range ts {
+			if trackKey(t) != before[i] {
+				return
+			}
+		}
+	}
+	ts[0], ts[1] = ts[1], ts[0] // the dice kept the order eight times: at least swap two
 }
 
 // openPicker: the right click / the "add" key on a track

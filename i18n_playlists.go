@@ -26,5 +26,11 @@ var trPlaylists = map[string][3]string{
 	"pickCopy":   {"копировать", "копіювати", "copy"},
 	"pickMove":   {"перенести", "перенести", "move"},
 	"pickDel":    {"удалить отсюда", "видалити звідси", "delete from here"},
-	"h.saveList": {"дважды на открытом альбоме / плейлисте — сохранить себе", "двічі на відкритому альбомі / плейлисті — зберегти собі", "twice on an opened album / playlist — save it to yours"},
+	// shuffling a playlist itself (2.20)
+	"pickShuffle":  {"перемешать плейлист", "перемішати плейлист", "shuffle the playlist"},
+	"shufAsk":      {"перемешать порядок треков в «%s» (%d)? Плейлист сохранится в новом порядке", "перемішати порядок треків у «%s» (%d)? Плейлист збережеться в новому порядку", "shuffle the order of “%s” (%d tracks)? The playlist is saved in the new order"},
+	"shufDone":     {"«%s» перемешан", "«%s» перемішано", "“%s” shuffled"},
+	"shufOwnOnly":  {"перемешать можно только свой плейлист (для очереди есть режим shuffle)", "перемішати можна лише свій плейлист (для черги є режим shuffle)", "only your own playlists can be shuffled (the queue has the shuffle mode)"},
+	"shufTooShort": {"в плейлисте меньше двух треков", "у плейлисті менше двох треків", "the playlist has fewer than two tracks"},
+	"h.saveList":   {"дважды на открытом альбоме / плейлисте — сохранить себе", "двічі на відкритому альбомі / плейлисті — зберегти собі", "twice on an opened album / playlist — save it to yours"},
 }
