@@ -120,9 +120,11 @@ func findBin(name, override string) string {
 			return m[0]
 		}
 	} else {
-		// pip --user / pipx / manual installs that are not in PATH of a non-login shell
+		// pip --user / pipx / manual installs that are not in PATH of a non-login shell,
+		// a Nix profile, NixOS and Homebrew on Linux (where install.sh may have put mpv)
 		home, _ := os.UserHomeDir()
-		for _, p := range []string{filepath.Join(home, ".local", "bin", name), "/usr/local/bin/" + name, "/opt/homebrew/bin/" + name} {
+		for _, p := range []string{filepath.Join(home, ".local", "bin", name), "/usr/local/bin/" + name, "/opt/homebrew/bin/" + name,
+			filepath.Join(home, ".nix-profile", "bin", name), "/run/current-system/sw/bin/" + name, "/home/linuxbrew/.linuxbrew/bin/" + name} {
 			if st, err := os.Stat(p); err == nil && !st.IsDir() {
 				return p
 			}
@@ -139,7 +141,7 @@ func installHint(name string) string {
 		return "brew install " + name
 	}
 	if name == "mpv" {
-		return "sudo apt install mpv   (Fedora: sudo dnf install mpv · Arch: sudo pacman -S mpv)"
+		return "sudo apt install mpv   (Fedora: sudo dnf install mpv from RPM Fusion · Arch: sudo pacman -S mpv · Void: sudo xbps-install -S mpv · Gentoo: sudo emerge media-video/mpv · Solus: sudo eopkg install mpv · Nix: nix-env -iA nixpkgs.mpv)"
 	}
 	// distro packages of yt-dlp are often months old and YouTube stops playing → take the release binary
 	return "sudo curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o /usr/local/bin/yt-dlp && sudo chmod a+rx /usr/local/bin/yt-dlp\n" +
