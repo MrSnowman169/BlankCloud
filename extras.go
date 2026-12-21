@@ -251,6 +251,41 @@ type relNote struct {
 
 // changelog: the last releases, the newest first. Only the first three are shown.
 var changelog = []relNote{
+	{ver: "2.20", items: [3][]string{
+		{
+			"Subsonic / Navidrome: листай библиотеку сервера — исполнители, альбомы, плейлисты (Enter в пустом поиске SUB)",
+			"Плейлисты мышкой: перетаскивай треки, кидай их на другой плейлист, удаляй средней кнопкой",
+			"Перемешать сам плейлист: M или кнопка в окне выбора плейлиста (с подтверждением)",
+			"Ровная громкость между треками: Настройки → Звук",
+			"Сервер mpd: mpc, ncmpcpp и виджеты управляют BlankCloud (Настройки → Звук)",
+			"Папку с музыкой для LOC можно выбрать в настройках",
+			"Адаптивная тема берёт цвет из случайного места обложки: меняется даже внутри альбома",
+			"Панель статуса и клавиш наверху работает и в стиле Zen",
+			"Установщики проверяют, что mpv действительно встал, и знают Void, Gentoo, Solus и Nix",
+		},
+		{
+			"Subsonic / Navidrome: гортай бібліотеку сервера — виконавці, альбоми, плейлисти (Enter у порожньому пошуку SUB)",
+			"Плейлисти мишкою: перетягуй треки, кидай їх на інший плейлист, видаляй середньою кнопкою",
+			"Перемішати сам плейлист: M або кнопка у вікні вибору плейлиста (з підтвердженням)",
+			"Рівна гучність між треками: Налаштування → Звук",
+			"Сервер mpd: mpc, ncmpcpp і віджети керують BlankCloud (Налаштування → Звук)",
+			"Теку з музикою для LOC можна вибрати в налаштуваннях",
+			"Адаптивна тема бере колір із випадкового місця обкладинки: змінюється навіть усередині альбому",
+			"Панель статусу і клавіш угорі працює і в стилі Zen",
+			"Інсталятори перевіряють, що mpv справді встав, і знають Void, Gentoo, Solus і Nix",
+		},
+		{
+			"Subsonic / Navidrome: browse the server's library — artists, albums, playlists (Enter in an empty SUB search)",
+			"Playlists by mouse: drag tracks, drop them on another playlist, delete with the middle button",
+			"Shuffle a playlist itself: M or the button in the playlist picker (asks first)",
+			"Even loudness between tracks: Settings → Sound",
+			"mpd server: mpc, ncmpcpp and widgets control BlankCloud (Settings → Sound)",
+			"The music folder for LOC can be chosen in the settings",
+			"The adapted theme takes its color from a random spot of the cover: it changes even within an album",
+			"The status and key bar on top works in the Zen style too",
+			"The installers check that mpv really got installed, and know Void, Gentoo, Solus and Nix",
+		},
+	}},
 	{ver: "2.15", items: [3][]string{
 		{
 			"Стиль Static: двигается только визуализатор, без анимаций",

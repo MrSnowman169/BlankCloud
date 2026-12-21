@@ -55,6 +55,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `extras.go`, `localart.go` | the sound equalizer, the accent color palette, the "what's new" window and update history; covers embedded in local files |
 | `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | local audio files and folders from the command line or the search line; registering the player as the app for audio files |
 | `link.go`, `linkview.go`, `i18n_link.go` | phone link: the local server for the Android app, pairing, remote commands, hand-over, the QR screen |
+| `mpdsrv.go` | the mpd protocol server: mpc, ncmpcpp and widgets control the player (Settings → Sound) |
+| `playlistedit.go` | editing playlists with the mouse: drag and drop, moving, the picker's buttons, shuffling a playlist |
 | `shortcut_*.go` | the "desktop shortcut" action in the settings (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | the `blankcloud` / `bcd` commands and one-line installers |
 
@@ -129,6 +131,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `extras.go`, `localart.go` | эквалайзер звука, палитра акцентного цвета, окно «Что нового» и история обновлений; обложки из тегов локальных файлов |
 | `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | свои аудиофайлы и папки из командной строки или строки поиска; регистрация плеера как приложения для аудиофайлов |
 | `link.go`, `linkview.go`, `i18n_link.go` | связь с телефоном: локальный сервер для Android-приложения, привязка, команды пульта, передача трека, экран с QR |
+| `mpdsrv.go` | сервер протокола mpd: mpc, ncmpcpp и виджеты управляют плеером (Настройки → Звук) |
+| `playlistedit.go` | правка плейлистов мышкой: перетаскивание, перенос, окно выбора с кнопками, перемешивание плейлиста |
 | `shortcut_*.go` | действие «ярлык на рабочем столе» в настройках (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команды `blankcloud` / `bcd` и установка одной командой |
 
@@ -203,6 +207,8 @@ for os in windows linux darwin; do GOOS=$os go vet ./...; done
 | `extras.go`, `localart.go` | еквалайзер звуку, палітра акцентного кольору, вікно «Що нового» та історія оновлень; обкладинки з тегів локальних файлів |
 | `localfiles.go`, `assoc_unix.go`, `assoc_windows.go` | свої аудіофайли й папки з командного рядка або рядка пошуку; реєстрація плеєра як застосунку для аудіофайлів |
 | `link.go`, `linkview.go`, `i18n_link.go` | зв'язок із телефоном: локальний сервер для Android-застосунку, прив'язка, команди пульта, передача треку, екран із QR |
+| `mpdsrv.go` | сервер протоколу mpd: mpc, ncmpcpp і віджети керують плеєром (Налаштування → Звук) |
+| `playlistedit.go` | редагування плейлистів мишкою: перетягування, перенесення, вікно вибору з кнопками, перемішування плейлиста |
 | `shortcut_*.go` | дія «ярлик на робочому столі» в налаштуваннях (Windows) |
 | `install*.go`, `install.ps1`, `install.sh` | команди `blankcloud` / `bcd` і встановлення однією командою |
 

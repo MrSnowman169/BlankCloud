@@ -1,15 +1,14 @@
-### What's new in v2.15 / Что нового / Що нового
+### What's new in v2.20 / Что нового / Що нового
 
-- 💿 **CUE sheets**: an album image (FLAC, WAV, APE, TTA…) with its `.cue` plays track by track, Windows-1251 sheets included
-- 📂 **Your own music**: the new **LOC** search source looks through your music folder (`--music-dir PATH` to pick one)
-- 🛰 **Subsonic / Navidrome** as the **SUB** search source: `blankcloud --subsonic` asks for the server, user and password and keeps only a salted token
-- 🔝 **`--bar-top`** puts the status and key bar at the top (or Settings → Style → Status and key bar)
-- 🌙 **Five new dark themes**: midnight, forest, ember, abyss, void
-- 🧘 **Static** style: nothing moves but the visualizer (no start and exit animations, the cover does not spin)
-- 🧩 **Style constructor** (Settings → Style): move and resize the columns and the cover, hide what you don't need; every change shows at once
-- 🐧 **32-bit Linux** build: `blankcloud-linux-386`
-- 🍏 **macOS**: a folder dragged into Terminal (`Korn/1994\ -\ Korn`) opens, and a path that does not exist now says "path not found" instead of searching the web
-- ❓ README answers: why another player, what outputs the sound, mpd and MPRIS
+- 🛰 **Browse your Subsonic / Navidrome server**: Enter in an empty **SUB** search shows its playlists, albums (newest, all, random) and artists; search finds artists and albums too
+- 🖱 **Playlists by mouse**: drag a track to reorder, drop it on another playlist to move it, middle-click to delete; the right-click picker can move instead of copy
+- 🔀 **Shuffle a playlist itself** (`M`, asks first), separate from the shuffle mode
+- 🔊 **Even loudness between tracks** (EBU R128): Settings → Sound
+- 🎛 **mpd server**: mpc, ncmpcpp, Cantata, M.A.L.P. and desktop widgets control BlankCloud on `127.0.0.1:6600` (Settings → Sound; off by default)
+- 📂 **The LOC music folder** can be set in Settings, not only with `--music-dir`
+- 🎨 **Adapted theme**: the color comes from a random spot of each cover, so it changes even within one album
+- 🔝 **`--bar-top`** works in the **Zen** style too
+- 📦 **Installers**: they check that mpv really got installed, know xbps (Void), emerge (Gentoo), eopkg (Solus) and Nix, try scoop on Windows, and say in big letters how to install mpv by hand if it did not
 - 🔄 Updates install by themselves, as before: start the player, or run `blankcloud --update`
 
 ### Install / Встановлення / Установка
