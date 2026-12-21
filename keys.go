@@ -11,7 +11,7 @@ type action struct{ id, def string }
 var actions = []action{
 	{"play", " "}, {"next", "n"}, {"prev", "p"}, {"seekFwd", "right"}, {"seekBack", "left"},
 	{"volUp", "+"}, {"volDown", "-"}, {"wave", "w"}, {"shuffle", "s"}, {"shufflePl", "M"}, {"repeat", "r"},
-	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "f"}, {"add", "a"},
+	{"search", "/"}, {"import", "i"}, {"newPl", "c"}, {"like", "b"}, {"add", "a"}, // ♥ on B since 2.20 (F before)
 	{"delete", "d"}, {"artist", "e"}, {"art", "x"}, {"theme", "t"}, {"lang", "l"}, {"settings", "z"},
 	{"karaoke", "`"}, {"phone", "h"}, {"help", "?"}, {"focus", "tab"}, {"quit", "q"},
 	{"download", "m"}, {"downloadTrack", "S"}, // the download menu · the selected track at once (Shift+S)
@@ -54,8 +54,26 @@ func loadKeys(custom map[string]string) {
 				break
 			}
 		}
+		// … or it keeps the key it had before the default moved, when that one is free
+		if old := formerDefaults[a.id]; bindings[a.id] == "" && old != "" && !keyIsTaken(old) {
+			bindings[a.id] = old
+		}
 	}
 	rebuildKeymap()
+}
+
+// formerDefaults: keys an action had by default before a release moved it (2.20: ♥ F → B,
+// shuffle the playlist M → Shift+M, since M opens the downloads)
+var formerDefaults = map[string]string{"like": "f", "shufflePl": "m"}
+
+// keyIsTaken: some action has this key now
+func keyIsTaken(k string) bool {
+	for _, a := range actions {
+		if bindings[a.id] == k {
+			return true
+		}
+	}
+	return false
 }
 
 func rebuildKeymap() {
