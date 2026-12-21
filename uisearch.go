@@ -194,6 +194,40 @@ func (m *model) goBack() bool {
 	return true
 }
 
+// revealPlayback: a click on the title in Now Playing shows the track in the playlist it
+// plays from (the open one, or the one the queue came from); otherwise, or for a click on
+// the queue line, the queue itself opens with the track chosen. Esc comes back.
+func (m *model) revealPlayback(showQueue bool) {
+	t := m.nowPlaying()
+	if t == nil {
+		return
+	}
+	if !showQueue {
+		for i, list := range m.lists() {
+			if i != m.plCur && list.Name != m.qName {
+				continue
+			}
+			for j, track := range list.Tracks {
+				if track.Kind == "" && ((track.URL != "" && track.URL == t.URL) || trackKey(track) == trackKey(*t)) {
+					if i != m.plCur {
+						m.rememberList()
+					}
+					m.plCur, m.trCur, m.focus = i, j, 1
+					m.move(0)
+					return
+				}
+			}
+		}
+	}
+	name := m.qName
+	if name == "" {
+		name = T("playingQueue")
+	}
+	m.showList(&Playlist{Name: name, Tracks: append([]Track{}, m.queue...)})
+	m.trCur = m.qIdx
+	m.move(0)
+}
+
 // kindTag: source tag for tracks, AR / AL / PL for artist, album and playlist rows
 func kindTag(t Track) string {
 	switch t.Kind {

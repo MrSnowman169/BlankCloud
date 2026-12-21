@@ -971,7 +971,9 @@ func cosmosNow(c *cosmosCanvas, m *model, x, y, w, h int) {
 	ts := trunc(title, w-4)
 	tw := runewidth.StringWidth(ts)
 	if t != nil {
-		c.ansi(x+max(0, (w-tw)/2), cy, grad(ts, th.A, th.B), w)
+		tx := x + max(0, (w-tw)/2)
+		c.ansi(tx, cy, grad(ts, th.A, th.B), w)
+		m.addNowLink(tx, cy, ts, "song")
 	} else {
 		c.putC(x, cy, w, ts, cosmosBold(cosmosMix(th.A, 0.8)))
 	}
@@ -984,11 +986,10 @@ func cosmosNow(c *cosmosCanvas, m *model, x, y, w, h int) {
 	ax := x + max(0, (w-aw-sw-min(sw, 1)*2)/2)
 	if t != nil {
 		c.put(ax, cy+1, as, cosmosFg(th.B))
-		if t.Artist != "" && aw > 0 {
-			m.addZone(ax, cy+1, aw, 1, "artist", 0, "")
-		}
+		m.addNowLink(ax, cy+1, as, "artist")
 		if sw > 0 {
 			c.ansi(ax+aw+2, cy+1, src, sw)
+			m.addNowLink(ax+aw+2, cy+1, src, "song")
 		}
 	} else {
 		c.put(ax, cy+1, as, cosmosFg(mustHex(th.Dim)))
@@ -1031,7 +1032,9 @@ func cosmosNow(c *cosmosCanvas, m *model, x, y, w, h int) {
 		if m.wv.on {
 			col = th.A
 		}
-		c.putC(x, r+1, w, trunc(queue, w-2), cosmosFg(col))
+		note := trunc(queue, w-2)
+		c.putC(x, r+1, w, note, cosmosFg(col))
+		m.addNowLink(x+max(0, (w-runewidth.StringWidth(note))/2), r+1, note, "playingQueue")
 	}
 }
 
@@ -1387,8 +1390,17 @@ func cosmosKaraoke(c *cosmosCanvas, m *model, W, H int, t float64) {
 	}
 	hw := runewidth.StringWidth(hint)
 	c.put(1, 0, G.Note, cosmosFg(th.B))
-	c.put(3, 0, trunc(title, W-hw-8), cosmosBold(th.A))
+	shown := trunc(title, W-hw-8)
+	c.put(3, 0, shown, cosmosBold(th.A))
 	c.put(W-hw-1, 0, hint, cosmosFg(dim))
+	if np != nil { // "title — artist": the title shows the track, the artist opens the page
+		sw := runewidth.StringWidth(shown)
+		tw := min(sw, runewidth.StringWidth(sanitize(np.Title)))
+		m.addZone(3, 0, tw, 1, "song", 0, "")
+		if np.Artist != "" && sw > tw+3 {
+			m.addZone(3+tw+3, 0, sw-tw-3, 1, "artist", 0, "")
+		}
+	}
 
 	// the crawl area and the small planet in the corner
 	top, bot := 1, hy // rows [top, bot)

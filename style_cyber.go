@@ -449,7 +449,19 @@ func (c *cyberCtx) header(y int, label, extra string) {
 	if extra != "" {
 		ex := trunc(extra, rx-x-5)
 		x = s.put(x+1, y, c.g.cutL, th.A, false)
+		ex0 := x + 1
 		x = s.put(x+1, y, ex, c.text, true)
+		if np := m.nowPlaying(); m.karaoke && np != nil { // the karaoke: "artist — title", both clickable
+			aw := 0
+			if np.Artist != "" {
+				aw = min(runewidth.StringWidth(np.Artist), x-ex0)
+				m.addZone(ex0, y, aw, 1, "artist", 0, "")
+				aw += 3 // " — "
+			}
+			if x-ex0 > aw {
+				m.addZone(ex0+aw, y, x-ex0-aw, 1, "song", 0, "")
+			}
+		}
 	}
 	if n := rx - x - 2; n > 0 {
 		c.leader(x+1, y, n, c.deep)
@@ -1412,12 +1424,18 @@ func (c *cyberCtx) holo(px, py, pw, ph int) {
 
 	// title, artist
 	if bigT != nil {
+		if np != nil {
+			m.addZone(px+1, y, iw-2, len(bigT), "song", 0, "")
+		}
 		for _, line := range bigT {
 			copy(s.cells[y*s.w+px+1:y*s.w+px+1+iw-2], line)
 			y++
 		}
 	} else {
 		c.titleLine(px+1, y, iw-2, title, np != nil)
+		if np != nil {
+			m.addNowLink(px+2, y, trunc(title, iw-5), "song")
+		}
 		y++
 	}
 	s.put(px+1, y, "//", c.deep, false)
@@ -1425,9 +1443,12 @@ func (c *cyberCtx) holo(px, py, pw, ph int) {
 		a := trunc(artist, iw-10)
 		if a != "" {
 			s.put(px+4, y, a, th.B, false)
-			m.addZone(px+4, y, runewidth.StringWidth(a), 1, "artist", 0, "")
+			m.addNowLink(px+4, y, a, "artist")
 		}
 		c.srcTag(px+iw-5, y, np.Source)
+		if strings.TrimSpace(srcTag(np.Source)) != "" {
+			m.addZone(px+iw-5, y, 4, 1, "song", 0, "")
+		}
 	} else {
 		s.put(px+4, y, trunc(artist, iw-6), c.dim, false)
 	}
@@ -1495,12 +1516,16 @@ func (c *cyberCtx) holo(px, py, pw, ph int) {
 			if m.wv.loading {
 				info += " " + spinner()
 			}
-			s.put(px+1, y, trunc(info, iw-2), th.A, false)
+			info = trunc(info, iw-2)
+			s.put(px+1, y, info, th.A, false)
+			m.addNowLink(px+1, y, info, "playingQueue")
 		case m.qName != "":
 			xx := s.put(px+1, y, "Q//", c.deep, false)
 			cnt := fmt.Sprintf(" %d/%d", m.qIdx+1, len(m.queue))
-			xx = s.put(xx+1, y, trunc(m.qName, iw-6-len(cnt)), c.dim, false)
+			name := trunc(m.qName, iw-6-len(cnt))
+			xx = s.put(xx+1, y, name, c.dim, false)
 			s.put(xx, y, cnt, lerp3(cyberBg, th.C, 0.8), false)
+			m.addZone(px+1, y, xx-(px+1)+len(cnt), 1, "playingQueue", 0, "")
 		}
 		y++
 	}

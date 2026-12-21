@@ -108,6 +108,7 @@ var trSettings = map[string][3]string{
 	"opening":      {"открываю «%s»…", "відкриваю «%s»…", "opening “%s”…"},
 	"playingList":  {"играет «%s» · %d треков", "грає «%s» · %d треків", "playing “%s” · %d tracks"},
 	"noArtist":     {"артист не найден на YouTube Music", "артиста не знайдено на YouTube Music", "artist not found on YouTube Music"},
+	"playingQueue": {"Очередь воспроизведения", "Черга відтворення", "Playback queue"},
 	"noArtistSel":  {"выбери трек или включи музыку — тогда E откроет артиста", "обери трек або увімкни музику — тоді E відкриє артиста", "select or play a track, then E opens its artist"},
 	"rep0":         {"повтор выключен", "повтор вимкнено", "repeat off"},
 	"rep1":         {"повтор: весь список заново", "повтор: весь список знову", "repeat: the whole list again"},

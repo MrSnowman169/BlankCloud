@@ -676,6 +676,14 @@ func (m *model) addZone(x, y, w, h int, id string, v int, act string) {
 	m.zones = append(m.zones, zone{x, y, x + w, y + h, id, v, act})
 }
 
+// addNowLink: a clickable piece of Now Playing as wide as its text — "song" (the track in
+// its list), "artist" (the artist's page), "playingQueue" (the queue)
+func (m *model) addNowLink(x, y int, label, action string) {
+	if lipgloss.Width(strings.TrimSpace(label)) > 0 {
+		m.addZone(x, y, lipgloss.Width(label), 1, action, 0, "")
+	}
+}
+
 // area: a part of the screen the mouse wheel acts on.
 // kind: "vol" volume · "pl" playlists · "tr" tracks · "set" the settings panel
 // (which also takes the clicks inside it).
@@ -847,8 +855,12 @@ func (m *model) mouse(e tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.setVol(int(frac*40+0.5) * 5)
 	case "cover":
 		m.toggleArt()
+	case "song", "playingQueue": // Now Playing (and the karaoke): the track in its list / the queue
+		m.input, m.karaoke, m.settings = inNone, false, false
+		m.revealPlayback(z.id == "playingQueue")
 	case "artist":
 		if np := m.nowPlaying(); np != nil {
+			m.input, m.karaoke, m.settings = inNone, false, false
 			return m, m.artistPage(*np)
 		}
 	case "downloadQueue":
@@ -1488,11 +1500,14 @@ func (m *model) panelNow(px, by, iw, ph int) []string {
 	if t != nil {
 		title, artist, src = t.Title, t.Artist, srcTag(t.Source)
 	}
-	lines = append(lines, "", " "+stBold.Inherit(stA).Render(trunc(title, iw-2)))
-	if t != nil && t.Artist != "" { // click the artist → artist page
-		m.addZone(bx+2, by+len(lines), max(1, runewidth.StringWidth(trunc(artist, iw-6))), 1, "artist", 0, "")
+	title, artist = trunc(title, iw-2), trunc(artist, iw-6)
+	lines = append(lines, "", " "+stBold.Inherit(stA).Render(title))
+	if t != nil { // the title → the track in its list, the artist → the artist's page
+		m.addNowLink(bx+2, by+len(lines)-1, title, "song")
+		m.addNowLink(bx+2, by+len(lines), artist, "artist")
+		m.addNowLink(bx+3+lipgloss.Width(artist), by+len(lines), src, "song")
 	}
-	lines = append(lines, " "+stB.Render(trunc(artist, iw-6))+" "+src)
+	lines = append(lines, " "+stB.Render(artist)+" "+src)
 
 	// progress (click to seek)
 	tpos := fmtDur(m.pos)
@@ -1586,9 +1601,13 @@ func (m *model) panelNow(px, by, iw, ph int) []string {
 		if m.wv.loading {
 			info += " " + spinner()
 		}
-		lines = append(lines, " "+stA.Render(trunc(info, iw-2)))
-	case m.qName != "":
-		lines = append(lines, " "+stDim.Render(trunc(fmt.Sprintf("%s %s  %d/%d", G.Note, m.qName, m.qIdx+1, len(m.queue)), iw-2)))
+		info = trunc(info, iw-2)
+		m.addNowLink(bx+2, by+len(lines), info, "playingQueue")
+		lines = append(lines, " "+stA.Render(info))
+	case m.qName != "": // the playlist playing: a click shows the queue
+		info := trunc(fmt.Sprintf("%s %s  %d/%d", G.Note, m.qName, m.qIdx+1, len(m.queue)), iw-2)
+		m.addNowLink(bx+2, by+len(lines), info, "playingQueue")
+		lines = append(lines, " "+stDim.Render(info))
 	case orbAt >= 0:
 		lines = append(lines, "") // the Pulsar uses this row too
 	}

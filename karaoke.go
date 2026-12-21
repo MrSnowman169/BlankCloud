@@ -84,9 +84,15 @@ func (m *model) viewKaraoke(W, H int) string {
 		title, artist = t.Title, t.Artist
 	}
 	center := func(s string, sw int) string { return strings.Repeat(" ", max(0, (iw-sw)/2)) + s }
+	title, artist = trunc(title, iw-2), trunc(artist, iw-2)
+	tw, aw := runewidth.StringWidth(title), runewidth.StringWidth(artist)
+	if t != nil {
+		m.addNowLink(1+max(0, (iw-tw)/2), by+len(lines)+1, title, "song")
+		m.addNowLink(1+max(0, (iw-aw)/2), by+len(lines)+2, artist, "artist")
+	}
 	lines = append(lines, "",
-		center(stA.Bold(true).Render(trunc(title, iw-2)), min(iw-2, runewidth.StringWidth(sanitize(title)))),
-		center(stB.Render(trunc(artist, iw-2)), min(iw-2, runewidth.StringWidth(sanitize(artist)))))
+		center(stA.Bold(true).Render(title), tw),
+		center(stB.Render(artist), aw))
 
 	// progress
 	tpos, tdur := fmtDur(m.pos), fmtDur(m.dur)

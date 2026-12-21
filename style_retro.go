@@ -928,7 +928,9 @@ func retroDeck(m *model, cv *retroCanvas, p *retroPal, x, y, w, h int, title str
 			sx := cv.text(fx, ry, state, stateCol, true)
 			if info != "" && fw-(sx-fx) > 8 {
 				sx = cv.text(sx, ry, "  │ ", p.deep, false)
-				cv.text(sx, ry, trunc(info, fx+fw-sx), p.dim, false)
+				note := trunc(info, fx+fw-sx)
+				cv.text(sx, ry, note, p.dim, false)
+				m.addNowLink(sx, ry, note, "playingQueue")
 			}
 		case 'T':
 			tw := fw
@@ -937,7 +939,11 @@ func retroDeck(m *model, cv *retroCanvas, p *retroPal, x, y, w, h int, title str
 				cv.text(fx+fw-sw, ry, state, stateCol, true)
 				tw = fw - sw - 1
 			}
-			cv.text(fx, ry, trunc(title2, tw), th.A, true)
+			title := trunc(title2, tw)
+			cv.text(fx, ry, title, th.A, true)
+			if t != nil {
+				m.addNowLink(fx, ry, title, "song")
+			}
 		case 'A', 'a':
 			aw := fw - 3
 			if r == 'a' {
@@ -956,10 +962,10 @@ func retroDeck(m *model, cv *retroCanvas, p *retroPal, x, y, w, h int, title str
 			}
 			ax := cv.text(fx, ry, s, acol, false)
 			if t != nil {
-				if t.Artist != "" && ax > fx {
-					m.addZone(fx, ry, ax-fx, 1, "artist", 0, "")
-				}
-				cv.ansi(ax+1, ry, 2, srcTag(t.Source), p)
+				source := srcTag(t.Source)
+				m.addNowLink(fx, ry, s, "artist")
+				cv.ansi(ax+1, ry, 2, source, p)
+				m.addNowLink(ax+1, ry, source, "song")
 			}
 		case 'K':
 			// the mechanical tape counter, then the position on the tape
@@ -987,7 +993,9 @@ func retroDeck(m *model, cv *retroCanvas, p *retroPal, x, y, w, h int, title str
 			volAt(fx, ry, true)
 			if !hasS && info != "" && fw > 30 {
 				s := trunc(info, fw-20)
-				cv.text(fx+fw-runewidth.StringWidth(s), ry, s, p.dim, false)
+				x := fx + fw - runewidth.StringWidth(s)
+				cv.text(x, ry, s, p.dim, false)
+				m.addNowLink(x, ry, s, "playingQueue")
 			}
 		}
 		ry++

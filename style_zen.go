@@ -427,7 +427,8 @@ func (z *zenView) nowText(x, y, w int, centered bool) {
 	if t == nil || z.m.paused {
 		tc = z.cText
 	}
-	z.put(at(ts, runewidth.StringWidth(ts)), y, zenBold(tc, ts))
+	tx := at(ts, runewidth.StringWidth(ts))
+	z.put(tx, y, zenBold(tc, ts))
 	tail := ""
 	if src != "" {
 		tail = "  " + src
@@ -435,8 +436,10 @@ func (z *zenView) nowText(x, y, w int, centered bool) {
 	as := trunc(artist, w-len(tail))
 	aw := runewidth.StringWidth(as)
 	ax := at(as, aw+len(tail))
-	if t != nil && t.Artist != "" && aw > 0 {
-		z.m.addZone(ax, y+1, aw, 1, "artist", 0, "")
+	if t != nil { // the title shows it in its list, the artist opens the artist's page
+		z.m.addNowLink(tx, y, ts, "song")
+		z.m.addNowLink(ax, y+1, as, "artist")
+		z.m.addNowLink(ax+aw+2, y+1, src, "song")
 	}
 	ac := z.cSoft
 	if t == nil {
@@ -936,7 +939,11 @@ func (z *zenView) status(y int, idle string) {
 		}
 		z.center(y, zenInk(lerp3(zenBG, z.cText, 0.2+0.8*k), trunc(m.status, z.W-4)))
 	default:
-		z.center(y, zenInk(z.cFaint, trunc(idle, z.W-4)))
+		s := trunc(idle, z.W-4)
+		x := z.center(y, zenInk(z.cFaint, s))
+		if idle != "" && idle == z.queueNote() { // "♫ playlist 3/12": a click shows the queue
+			m.addNowLink(x, y, s, "playingQueue")
+		}
 	}
 }
 
@@ -1306,10 +1313,11 @@ func (z *zenView) karaokePage() {
 			x = (W - tw) / 2
 		}
 		z.put(x, by, zenInk(z.cSoft, ts))
+		m.addNowLink(x, by, ts, "song")
 		if aw > 0 {
 			z.put(x+tw+2, by, zenInk(z.cFaint, "·"))
 			z.put(x+tw+5, by, zenInk(z.cDim, as))
-			m.addZone(x+tw+5, by, aw, 1, "artist", 0, "")
+			m.addNowLink(x+tw+5, by, as, "artist")
 		}
 	}
 	pw := min(kW, 84)
