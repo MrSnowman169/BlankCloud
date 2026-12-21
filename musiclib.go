@@ -9,10 +9,14 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/mattn/go-runewidth"
 )
 
 // Your music library: the LOC search source looks through the music folders of this
-// computer (the system's Music folder, or the ones given with --music-dir) by artist,
+// computer (the system's Music folder, or the one set with --music-dir or in the settings) by artist,
 // album and file names, CUE sheet tracks included.
 
 // userMusicDirs: the system's music folders that exist here
@@ -186,19 +190,127 @@ func searchMusicLibrary(cfg *Config, q string, n int) ([]Track, error) {
 // setMusicDir: `blankcloud --music-dir ~/Music` (the folder is remembered); "-" goes back to
 // the system's music folder
 func setMusicDir(cfg *Config, arg string) string {
+	msg, _ := applyMusicDir(cfg, arg)
+	return msg
+}
+
+// applyMusicDir: the one check behind --music-dir and Settings → Music folder. A typed,
+// pasted or dragged-in path (quotes, ~, file://, shell-escaped spaces) must be a folder;
+// "" or "-" goes back to the system's one. ok: the config was changed and saved.
+func applyMusicDir(cfg *Config, arg string) (string, bool) {
+	arg = strings.TrimSpace(arg)
 	if arg == "" || arg == "-" {
 		cfg.MusicDirs = nil
 		cfg.Save()
-		return Tf("musicDirAuto", strings.Join(userMusicDirs(), ", "))
+		if sys := userMusicDirs(); len(sys) > 0 {
+			return Tf("musicDirAuto", strings.Join(sys, ", ")), true
+		}
+		return T("musicDirAutoNone"), true
 	}
 	p := expandPath(arg)
 	if a, err := filepath.Abs(p); err == nil {
 		p = a
 	}
-	if st, err := os.Stat(p); err != nil || !st.IsDir() {
-		return Tf("pathMissing", arg)
+	st, err := os.Stat(p)
+	if err != nil {
+		return Tf("pathMissing", arg), false
+	}
+	if !st.IsDir() {
+		return Tf("notMusicDir", p), false
 	}
 	cfg.MusicDirs = []string{p}
 	cfg.Save()
-	return Tf("musicDirSet", p)
+	return Tf("musicDirSet", p), true
+}
+
+// ---- Settings → Music folder (LOC): the path typed in place ----
+
+// curMusicDir: what the editing starts from, the folder set or else the system's one
+func curMusicDir(cfg *Config) string {
+	if len(cfg.MusicDirs) > 0 {
+		return cfg.MusicDirs[0]
+	}
+	if d := userMusicDirs(); len(d) > 0 {
+		return d[0]
+	}
+	return ""
+}
+
+func (m *model) openMusicDirEdit() {
+	if !m.setEdit {
+		m.setEdit, m.setBuf = true, curMusicDir(m.cfg)
+	}
+}
+
+// musicDirKey: a key while the path is typed. Text is kept as it comes (Cyrillic, spaces,
+// a folder dragged into the terminal arrives as one burst of runes)
+func (m *model) musicDirKey(k tea.KeyMsg) {
+	switch k.Type {
+	case tea.KeyEsc:
+		m.setEdit = false
+	case tea.KeyEnter:
+		if len(m.cfg.MusicDirs) == 0 && m.setBuf != "" && expandPath(m.setBuf) == curMusicDir(m.cfg) {
+			m.setEdit = false // the system's folder left as it was: nothing to pin
+			return
+		}
+		msg, ok := applyMusicDir(m.cfg, m.setBuf)
+		if ok {
+			m.setEdit = false
+			m.setStatus(okMsg(msg))
+		} else {
+			m.setStatus(errMsg(msg))
+		}
+	case tea.KeyBackspace:
+		if r := []rune(m.setBuf); len(r) > 0 {
+			m.setBuf = string(r[:len(r)-1])
+		}
+	case tea.KeyCtrlU:
+		m.setBuf = ""
+	case tea.KeySpace:
+		m.setBuf += " "
+	case tea.KeyRunes:
+		if k.Alt {
+			return
+		}
+		for _, r := range k.Runes {
+			if r >= 32 && r != 0x7f && !unicode.In(r, unicode.Cc, unicode.Cf) && len(m.setBuf) < 4096 {
+				m.setBuf += string(r)
+			}
+		}
+	}
+}
+
+// musicDirValue: the row's value in w cells; the end of a long path is what is kept
+func (m *model) musicDirValue(editing bool, w int) string {
+	if editing {
+		tail := "  Enter · Esc"
+		return stText.Render(truncLeft(m.setBuf, w-1-len(tail))) + stB.Render("█") + stDim.Render(tail)
+	}
+	if len(m.cfg.MusicDirs) > 0 {
+		return stText.Render(truncLeft(strings.Join(m.cfg.MusicDirs, ", "), w))
+	}
+	sys := userMusicDirs()
+	if len(sys) == 0 {
+		return stDim.Render(trunc(T("s.musicDirNone"), w))
+	}
+	label := T("s.musicDirSys") + " "
+	return stDim.Render(trunc(label, w)+" ") + stText.Render(truncLeft(strings.Join(sys, ", "), w-runewidth.StringWidth(label)))
+}
+
+// truncLeft: cuts the start off instead of the end, "…\Music\Rock" (spaces are kept as
+// typed, so no sanitize: control characters never get into the text)
+func truncLeft(s string, w int) string {
+	if w <= 0 {
+		return ""
+	}
+	if runewidth.StringWidth(s) <= w {
+		return s
+	}
+	r := []rune(s)
+	for i := range r {
+		if runewidth.StringWidth(string(r[i:])) <= w-1 {
+			return "…" + string(r[i:])
+		}
+	}
+	return "…"
 }

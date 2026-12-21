@@ -25,7 +25,7 @@ func (m *model) setRows() []setRow {
 	} else {
 		r = append(r, setRow{"color", "accent"})
 	}
-	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
+	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""}, setRow{"musicDir", ""},
 		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""}, setRow{"lowperf", ""})
 	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"norm", ""}, setRow{"mpd", ""}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
 	for i := range eqFreqs {
@@ -229,6 +229,8 @@ func (m *model) setActivate() {
 		m.openPick(r.id)
 	case "key":
 		m.capture = r.id
+	case "musicDir":
+		m.openMusicDirEdit()
 	case "act":
 		m.setAct(r.id)
 	case "reset":
@@ -264,6 +266,10 @@ func (m *model) settingsKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.pick {
 		m.pickKey(s)
+		return m, nil
+	}
+	if m.setEdit && m.curSetRow().kind == "musicDir" { // typing the music folder
+		m.musicDirKey(k)
 		return m, nil
 	}
 	// typing a #RRGGBB color
@@ -332,6 +338,7 @@ func (m *model) settingsKey(k tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 func (m *model) settingsMouse(z zone, ok bool, d int) {
 	if d != 0 {
+		m.setEdit = false // the text typed belongs to the row it was opened on
 		m.moveSet(d)
 		return
 	}
@@ -430,6 +437,8 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.limitAll")
 			}
 			label, value = T("s.limit"), "‹ "+v+" ›"
+		case "musicDir":
+			label, value = T("s.musicDir"), m.musicDirValue(m.setEdit && i == m.setCur, iw-3-lw)
 		case "intro", "outro":
 			off := m.cfg.NoIntro
 			if r.kind == "outro" {
@@ -540,6 +549,8 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 	switch {
 	case m.capture != "":
 		hint = T("s.hintKey")
+	case m.setEdit && m.curSetRow().kind == "musicDir":
+		hint = T("s.hintDir")
 	case m.setEdit:
 		hint = T("s.hintHex")
 	}

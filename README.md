@@ -218,7 +218,7 @@ The ASCII cover spins in 3D and takes its colors from the real one. `X` turns it
 
 - **Files and folders**: `bcd track.flac`, `bcd ~/Music/Album`, or a path typed into the search line. FLAC, WAV, ALAC, APE, WavPack, TTA, DSF, Opus, OGG, MP3, M4A and more: mpv plays them as they are, nothing is re-encoded.
 - **CUE sheets**: `bcd album.cue`, or a folder with an image and its `.cue`. Each track of the sheet is a row of its own; sheets in Windows-1251 work too.
-- **Your music folder**: the **LOC** search source looks through it by artist, album and file names. It is the system's Music folder (`~/Music`, `~/Музыка`, `XDG_MUSIC_DIR`), or set your own with `blankcloud --music-dir ~/path` (`--music-dir -` goes back).
+- **Your music folder**: the **LOC** search source looks through it by artist, album and file names. It is the system's Music folder (`~/Music`, `~/Музыка`, `XDG_MUSIC_DIR`), or set your own in Settings (`Z`) → Music folder (type the path or drag the folder in; empty goes back) or with `blankcloud --music-dir ~/path` (`--music-dir -` goes back).
 - **Subsonic / Navidrome / Airsonic / Gonic**: `blankcloud --subsonic` asks for the address, user and password, checks them and keeps only a salted token. After that **SUB** appears among the search sources (`Tab`); `*` brings random songs.
 
 <a name="playback"></a>
