@@ -27,7 +27,7 @@ func (m *model) setRows() []setRow {
 	}
 	r = append(r, setRow{"hdr", "s.hPlayer"}, setRow{"speed", ""}, setRow{"eq", ""}, setRow{"limit", ""}, setRow{"junk", ""},
 		setRow{"intro", ""}, setRow{"outro", ""}, setRow{"update", ""}, setRow{"lowperf", ""})
-	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
+	r = append(r, setRow{"hdr", "s.hEq"}, setRow{"norm", ""}, setRow{"eqOn", ""}, setRow{"eqPreset", ""})
 	for i := range eqFreqs {
 		r = append(r, setRow{"eqBand", strconv.Itoa(i)})
 	}
@@ -169,6 +169,12 @@ func (m *model) setChange(d int) {
 	case "eqOn":
 		m.cfg.EQOn = !m.cfg.EQOn
 		m.applyEQ()
+	case "norm":
+		m.cfg.Normalize = !m.cfg.Normalize
+		m.saveCfg()
+		if m.player != nil {
+			m.player.SetNorm(m.cfg.Normalize)
+		}
 	case "eqPreset":
 		cur := -1
 		for i, p := range eqPresets {
@@ -196,7 +202,7 @@ func (m *model) setChange(d int) {
 func (m *model) setActivate() {
 	r := m.curSetRow()
 	switch r.kind {
-	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar":
+	case "style", "theme", "cmode", "lang", "speed", "junk", "eq", "limit", "intro", "outro", "update", "discord", "discordPh", "lowperf", "eqOn", "eqPreset", "bar", "norm":
 		m.setChange(1)
 	case "layout":
 		m.openLayoutEditor()
@@ -463,6 +469,12 @@ func (m *model) panelSettings(x, py, iw, ph int) []string {
 				v = T("s.swOn")
 			}
 			label, value = T("s.eqOn"), "‹ "+v+" ›"
+		case "norm":
+			v := T("s.animOff")
+			if m.cfg.Normalize {
+				v = T("s.normOn")
+			}
+			label, value = T("s.norm"), "‹ "+v+" ›"
 		case "eqPreset":
 			label, value = T("s.eqPreset"), "‹ "+T("s.eqp."+eqPresetID(m.cfg))+" ›"
 		case "eqBand":

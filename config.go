@@ -43,6 +43,7 @@ type Config struct {
 	EQMode             string            `json:"eq_mode,omitempty"`            // visualizer: classic | bars | orb (Pulsar, default)
 	EQOn               bool              `json:"eq_on,omitempty"`              // sound equalizer on
 	EQBands            []int             `json:"eq_bands,omitempty"`           // its five bands, dB (−12 … +12)
+	Normalize          bool              `json:"normalize,omitempty"`          // even loudness between tracks (EBU R128, mpv's loudnorm)
 	SeenVersion        string            `json:"seen_version,omitempty"`       // the version whose "what's new" window was shown
 	NewsCleared        string            `json:"news_cleared,omitempty"`       // the update history is hidden up to this version (Settings → Clear the update history)
 	KaraokeSize        int               `json:"karaoke_size,omitempty"`       // lyrics size 1…4 (0 = 3)

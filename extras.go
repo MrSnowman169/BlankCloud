@@ -82,6 +82,23 @@ func (p *Player) SetEQ(on bool, bands [5]int) {
 	p.send("af", "add", "@bceq:lavfi=["+strings.Join(parts, ",")+"]")
 }
 
+// normFilter: loudness normalization to −16 LUFS (EBU R128), the level of most streaming
+// services. Quiet and loud tracks end up equally loud; loudnorm works at 192 kHz inside,
+// aresample brings it back. Checked: tones 20 dB apart both come out at −16.0 LUFS.
+const normFilter = "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"
+
+// SetNorm puts the loudness normalization into mpv's filter chain, or takes it out
+func (p *Player) SetNorm(on bool) {
+	if p == nil {
+		return
+	}
+	if !on {
+		p.send("af", "remove", "@bcnorm")
+		return
+	}
+	p.send("af", "add", "@bcnorm:lavfi=["+normFilter+"]")
+}
+
 func (m *model) applyEQ() {
 	m.saveCfg()
 	if m.player != nil {
@@ -411,7 +428,9 @@ func wrapText(s string, w int) []string {
 func init() {
 	for k, v := range map[string][3]string{
 		"s.swOn":          {"вкл", "увімк", "on"},
-		"s.hEq":           {"ЭКВАЛАЙЗЕР", "ЕКВАЛАЙЗЕР", "EQUALIZER"},
+		"s.hEq":           {"ЗВУК", "ЗВУК", "SOUND"},
+		"s.norm":          {"Выравнивание громкости", "Вирівнювання гучності", "Even loudness"},
+		"s.normOn":        {"вкл: треки одинаково громкие", "увімк: треки однаково гучні", "on: every track equally loud"},
 		"s.eqOn":          {"Эквалайзер звука", "Еквалайзер звуку", "Sound equalizer"},
 		"s.eqPreset":      {"Пресет", "Пресет", "Preset"},
 		"s.eqp.flat":      {"ровно", "рівно", "flat"},

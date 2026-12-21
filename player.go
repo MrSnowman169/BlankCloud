@@ -129,6 +129,7 @@ func NewPlayer(cfg *Config, send func(any)) (*Player, error) {
 	// loudness meter for the equalizer; it doesn't change the sound
 	p.send("af", "add", "@bcmeter:lavfi=[astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=RMS_level+Peak_level]")
 	p.SetEQ(cfg.EQOn, eqBands(cfg))
+	p.SetNorm(cfg.Normalize)
 	go p.readLoop()
 	return p, nil
 }
