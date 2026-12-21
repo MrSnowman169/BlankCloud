@@ -151,25 +151,33 @@ func searchLatest(name, phrase string) (openMsg, bool) {
 
 // ---------- back stack of opened lists (Esc / Backspace) ----------
 
+// backEntry: a whole view to come back to — the opened list (nil: just your
+// playlists), where both columns stood and which of them had the focus (2.20, after
+// the pristenskiiMichail fork)
 type backEntry struct {
-	p            *Playlist
+	search       *Playlist
+	plCur, plOff int
 	trCur, trOff int
+	focus        int
 }
 
-// showList puts an opened list (search results, artist, album) on top, remembering the previous one
-func (m *model) showList(p *Playlist) {
-	if m.search != nil {
-		m.back = append(m.back, backEntry{m.search, m.trCur, m.trOff})
-		if len(m.back) > 20 {
-			m.back = m.back[1:]
-		}
+func (m *model) rememberList() {
+	m.back = append(m.back, backEntry{m.search, m.plCur, m.plOff, m.trCur, m.trOff, m.focus})
+	if len(m.back) > 20 {
+		m.back = m.back[1:]
 	}
+}
+
+// showList puts an opened list (search results, artist, album) on top, remembering the view
+// it covers
+func (m *model) showList(p *Playlist) {
+	m.rememberList()
 	m.search = p
 	m.plCur, m.plOff, m.trCur, m.trOff, m.focus = 0, 0, 0, 0, 1
 	m.move(0)
 }
 
-// goBack returns to the previously opened list
+// goBack returns to the previous view, both columns and the focus as they were
 func (m *model) goBack() bool {
 	n := len(m.back)
 	if n == 0 {
@@ -177,10 +185,12 @@ func (m *model) goBack() bool {
 	}
 	e := m.back[n-1]
 	m.back = m.back[:n-1]
-	m.search = e.p
-	m.plCur, m.plOff, m.focus = 0, 0, 1
-	m.trCur, m.trOff = e.trCur, e.trOff
-	m.setStatus("← " + e.p.Name)
+	m.search, m.focus = e.search, e.focus
+	m.plCur, m.plOff, m.trCur, m.trOff = e.plCur, e.plOff, e.trCur, e.trOff
+	m.move(0)
+	if list := m.curList(); list != nil {
+		m.setStatus("← " + list.Name)
+	}
 	return true
 }
 
